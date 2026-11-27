@@ -1,0 +1,22 @@
+# Build outputs
+*.out
+*.o
+*.dSYM/
+
+# Simulation outputs
+scheduler.log
+scheduler.perf
+
+# Test runner scratch files
+tests/.work/
+tests/cases/.random_*/
+*.tmp
+
+# Input files copied to the root by run_tests.sh / written by test_generator
+# (anchored: tests/cases/*/processes.txt stay tracked)
+/processes.txt
+/resources.txt
+
+# OS / editor files
+.DS_Store
+.vscode/
