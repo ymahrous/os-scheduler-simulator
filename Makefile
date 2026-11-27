@@ -1,0 +1,60 @@
+# OS Scheduler build file.
+
+CC         = gcc
+# gnu11: headers.h defines its own bool, which C23 compilers reject.
+STD        = -std=gnu11
+# Course files stay in the root; our modules are in src/ (core, ds, sched, output).
+SRC        = src
+INCLUDES   = -I. -I$(SRC)/core -I$(SRC)/ds -I$(SRC)/sched -I$(SRC)/output
+CFLAGS     = -Wall -Wextra $(STD) $(INCLUDES)
+
+P1_COMMON  = $(SRC)/core/ipc.c
+P1_GEN     = $(SRC)/core/file_parser.c
+P2_MODULES = $(SRC)/sched/pcb.c $(SRC)/sched/sjf.c
+P3_MODULES = $(SRC)/ds/queue.c $(SRC)/ds/heap.c $(SRC)/sched/rr.c $(SRC)/output/logger.c $(SRC)/output/stats.c
+P4_MODULES = $(SRC)/sched/resources.c $(SRC)/sched/hpf.c $(SRC)/sched/hpf_aging.c
+
+UNIT_DIR   = tests/unit
+UNIT_FLAGS = -Wall -Wextra -g $(STD) $(INCLUDES)
+
+QUEUE  = $(SRC)/ds/queue.c
+HEAP   = $(SRC)/ds/heap.c
+PCB    = $(SRC)/sched/pcb.c
+OUTPUT = $(SRC)/output/logger.c $(SRC)/output/stats.c
+
+build:
+	$(CC) $(CFLAGS) process_generator.c $(P1_GEN) $(P1_COMMON) -o process_generator.out
+	$(CC) $(STD) clk.c -o clk.out
+	$(CC) $(CFLAGS) scheduler.c $(P1_COMMON) $(P2_MODULES) $(P3_MODULES) $(P4_MODULES) -o scheduler.out -lm
+	$(CC) $(CFLAGS) process.c $(P1_COMMON) -o process.out
+	$(CC) $(STD) test_generator.c -o test_generator.out
+
+clean:
+	rm -f *.out scheduler.log scheduler.perf
+	rm -f $(UNIT_DIR)/*.out
+
+all: clean build
+
+run: build
+	./process_generator.out
+	./check_ipc.sh
+
+# Fails if any IPC object owned by this user is left.
+ipc-check:
+	./check_ipc.sh
+
+unit-tests:
+	$(CC) $(UNIT_FLAGS) $(UNIT_DIR)/test_queue_heap.c $(QUEUE) $(HEAP) -o $(UNIT_DIR)/test_queue_heap.out
+	$(CC) $(UNIT_FLAGS) $(UNIT_DIR)/test_logger_stats.c $(OUTPUT) -o $(UNIT_DIR)/test_logger_stats.out -lm
+	$(CC) $(UNIT_FLAGS) $(UNIT_DIR)/test_rr.c $(SRC)/sched/rr.c $(QUEUE) $(OUTPUT) -o $(UNIT_DIR)/test_rr.out -lm
+	$(CC) $(UNIT_FLAGS) $(UNIT_DIR)/test_doc_examples.c $(SRC)/sched/rr.c $(QUEUE) $(HEAP) $(OUTPUT) -o $(UNIT_DIR)/test_doc_examples.out -lm
+	$(CC) $(UNIT_FLAGS) $(UNIT_DIR)/test_pcb.c $(PCB) -o $(UNIT_DIR)/test_pcb.out
+	$(CC) $(UNIT_FLAGS) $(UNIT_DIR)/test_sjf.c $(SRC)/sched/sjf.c $(PCB) $(HEAP) -o $(UNIT_DIR)/test_sjf.out
+	$(CC) $(UNIT_FLAGS) $(UNIT_DIR)/test_file_parser.c $(P1_GEN) -o $(UNIT_DIR)/test_file_parser.out
+	$(CC) $(UNIT_FLAGS) $(UNIT_DIR)/test_hpf.c $(P4_MODULES) $(PCB) $(HEAP) $(OUTPUT) -o $(UNIT_DIR)/test_hpf.out -lm
+	cd $(UNIT_DIR) && ./test_queue_heap.out && ./test_logger_stats.out && ./test_rr.out && ./test_doc_examples.out && ./test_pcb.out && ./test_sjf.out && ./test_file_parser.out && ./test_hpf.out
+
+test: build
+	./run_tests.sh
+
+.PHONY: build clean all run ipc-check unit-tests test
