@@ -1,0 +1,2 @@
+At time 1 allocated 70 bytes for process 1 from 0 to 69
+At time 8 freed 70 bytes from process 1 from 0 to 69
