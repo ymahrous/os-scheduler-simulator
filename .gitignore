@@ -6,6 +6,7 @@
 # Simulation outputs
 scheduler.log
 scheduler.perf
+memory.log
 
 # Test runner scratch files
 tests/.work/
