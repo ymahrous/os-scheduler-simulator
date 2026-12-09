@@ -29,7 +29,7 @@ int main(int argc, char *argv[])
     // optional seed: ./generator 42 repeats the same test case
     srand(argc > 1 ? (unsigned)atoi(argv[1]) : (unsigned)time(NULL));
 
-    fprintf(pFile, "#id\tarrival\truntime\tpriority\n");
+    fprintf(pFile, "#id\tarrival\truntime\tpriority\tmemsize\n");
     fprintf(rFile, "#pid\tresourceid\tcapturetime\treleasetime\n");
 
     int arrival = 1; // the clock starts at time 1
@@ -39,8 +39,9 @@ int main(int argc, char *argv[])
             arrival += rand() % 11;    // sorted by arrival, ties allowed
         int runtime = rand() % 30 + 1; // [1, 30]
         int priority = rand() % 11;    // [0, 10], 0 is the highest
+        int memsize = rand() % 256 + 1; // [1, 256] bytes
 
-        fprintf(pFile, "%d\t%d\t%d\t%d\n", id, arrival, runtime, priority);
+        fprintf(pFile, "%d\t%d\t%d\t%d\t%d\n", id, arrival, runtime, priority, memsize);
 
         if (numResources == 0)
             continue;
