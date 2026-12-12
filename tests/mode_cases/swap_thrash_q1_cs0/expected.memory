@@ -1,0 +1,24 @@
+At time 1 allocated 256 bytes for process 1 from 0 to 255
+At time 1 allocated 256 bytes for process 2 from 256 to 511
+At time 1 allocated 256 bytes for process 3 from 512 to 767
+At time 1 allocated 256 bytes for process 4 from 768 to 1023
+At time 4 swapped out 256 bytes of process 3 from 512 to 767
+At time 4 allocated 256 bytes for process 5 from 512 to 767
+At time 5 swapped out 256 bytes of process 4 from 768 to 1023
+At time 5 allocated 256 bytes for process 6 from 768 to 1023
+At time 8 swapped out 256 bytes of process 1 from 0 to 255
+At time 8 swapped in 256 bytes for process 3 from 0 to 255
+At time 9 swapped out 256 bytes of process 2 from 256 to 511
+At time 9 swapped in 256 bytes for process 4 from 256 to 511
+At time 12 swapped out 256 bytes of process 5 from 512 to 767
+At time 12 swapped in 256 bytes for process 1 from 512 to 767
+At time 13 swapped out 256 bytes of process 6 from 768 to 1023
+At time 13 swapped in 256 bytes for process 2 from 768 to 1023
+At time 14 freed 256 bytes from process 1 from 512 to 767
+At time 14 swapped in 256 bytes for process 5 from 512 to 767
+At time 15 freed 256 bytes from process 2 from 768 to 1023
+At time 15 swapped in 256 bytes for process 6 from 768 to 1023
+At time 16 freed 256 bytes from process 3 from 0 to 255
+At time 17 freed 256 bytes from process 4 from 256 to 511
+At time 18 freed 256 bytes from process 5 from 512 to 767
+At time 19 freed 256 bytes from process 6 from 768 to 1023
