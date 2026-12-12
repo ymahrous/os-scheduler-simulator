@@ -25,4 +25,7 @@ int queue_is_empty(const Queue *q);
 
 int queue_remove(Queue *q, const void *item);
 
+/* Item at position i (0 = head), or NULL. Does not remove it. */
+void *queue_at(const Queue *q, int i);
+
 #endif

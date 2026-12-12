@@ -18,6 +18,17 @@
 #define RESOURCES_FILE  "resources.txt"
 #define SCHED_LOG_FILE  "scheduler.log"
 #define SCHED_PERF_FILE "scheduler.perf"
+#define MEMORY_LOG      "memory.log"
+
+/* What to do when memory is full. Selected with a command-line flag of the generator. */
+#define MODE_NONE        0
+#define MODE_COMPACTION  1
+#define MODE_SWAPPING    2
+/* Seconds to read a swapped-out process back from disk. */
+#define SWAP_IN_TIME      1
+
+#define MEMSIZE_MIN     1
+#define MEMSIZE_MAX     256
 
 #define CLOCK_EXEC      "./clk.out"
 #define SCHEDULER_EXEC  "./scheduler.out"
@@ -30,6 +41,7 @@ typedef struct ProcessInfo {
     int arrival;
     int runtime;
     int priority;
+    int memsize;    /* bytes requested, 1..256 */
 } ProcessInfo;
 
 typedef struct ResourceEntry {
@@ -45,6 +57,8 @@ typedef struct SimConfig {
     int context_switch_time;
     int process_count;
     int resource_count;
+    int memory_policy;  /* RR only: 1 Worst, 2 Next, 3 Buddy, 4 Best; 0 otherwise */
+    int memory_mode;     /* RR only: MODE_NONE, _COMPACTION, _SWAPPING */
 } SimConfig;
 
 #endif

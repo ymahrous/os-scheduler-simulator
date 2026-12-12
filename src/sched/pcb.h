@@ -9,6 +9,7 @@ typedef enum {
     PS_READY,
     PS_RUNNING,
     PS_BLOCKED,
+    PS_MEM_WAIT,    /* RR: arrived, waiting for memory (not logged) */
     PS_FINISHED
 } ProcState;
 
@@ -37,6 +38,15 @@ typedef struct PCB {
     /* Position in the ready heap (-1 if not in it). */
     int   heap_index;
     int   ipc_slot;
+    /* Memory (RR only): requested bytes and the block, inclusive. */
+    int   memsize;
+    int   mem_start;
+    int   mem_end;
+    int   has_memory;
+    /* Swapping: image on disk, time its swap-in completes. */
+    int   has_image;
+    int   load_done;
+    int   queue_pos;    /* scratch: position in the ready queue */
 } PCB;
 
 int pcb_table_init(int expected_count);

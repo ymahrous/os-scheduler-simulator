@@ -26,6 +26,8 @@ typedef struct SchedAlgo {
     int  (*should_preempt)(PCB *running, int now);
     void (*on_tick)(int now);
     int  (*ready_count)(void);
+    /* Ready process at position i (0 = next to run), or NULL. RR only. */
+    PCB *(*ready_at)(int i);
     void (*cleanup)(void);
 
     /* HPF only (NULL for SJF and RR): */
