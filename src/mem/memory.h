@@ -12,23 +12,23 @@
 #ifndef MEMORY_H
 #define MEMORY_H
 
-#define MEM_TOTAL_SIZE   1024
-#define MEM_REQUEST_MIN  1
-#define MEM_REQUEST_MAX  256
+#define MEM_TOTAL_SIZE   1024                           /* the whole memory, addresses 0 to 1023 */
+#define MEM_REQUEST_MIN  1                              /* smallest request allowed */
+#define MEM_REQUEST_MAX  256                            /* largest request allowed */
 #define MEM_MAX_ORDER    10      /* 2^10 = 1024 */
 
 /* Numbers are the ones typed at the generator's prompt. */
-#define MEM_WORST_FIT    1
+#define MEM_WORST_FIT    1                              /* numbers match the generator prompt */
 #define MEM_NEXT_FIT     2
 #define MEM_BUDDY        3
 #define MEM_BEST_FIT     4
-#define MEM_POLICY_MIN   MEM_WORST_FIT
-#define MEM_POLICY_MAX   MEM_BEST_FIT
+#define MEM_POLICY_MIN   MEM_WORST_FIT                  /* lowest valid policy number */
+#define MEM_POLICY_MAX   MEM_BEST_FIT                   /* highest valid policy number */
 
 /* A block, first and last byte inclusive. For Buddy: the whole rounded block. */
 typedef struct MemBlock {
-    int start;
-    int end;
+    int start;                                          /* first byte of the block */
+    int end;                                            /* last byte of the block */
 } MemBlock;
 
 /* Starts with one free block of 1024 bytes. 0 or -1 (bad policy). */

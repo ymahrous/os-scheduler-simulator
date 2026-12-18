@@ -102,7 +102,7 @@ int queue_remove(Queue *q, const void *item)
 
 void *queue_at(const Queue *q, int i)
 {
-    if (!q || i < 0 || i >= q->size)
+    if (!q || i < 0 || i >= q->size)                    /* no item at that position */
         return NULL;
-    return q->items[(q->head + i) % q->capacity];
+    return q->items[(q->head + i) % q->capacity];       /* count from the head, wrapping around */
 }
