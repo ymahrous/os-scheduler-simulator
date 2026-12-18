@@ -1,6 +1,20 @@
 /*
  * Scheduler: simulates one clock second at a time in the order of the project
  * document and writes scheduler.log and scheduler.perf.
+ *
+ * With RR, a process needs a memory block before it enters the
+ * ready queue (see mem_manager.h). Order inside one second:
+ *   1. termination and memory frees
+ *   2. if memory was freed, one scan of the memory wait queue
+ *   3. arrivals in ID order, each trying to allocate
+ *   4. CPU scheduling (switch end, quantum expiry, next pick)
+ *
+ * Memory modes (selected by a generator flag, RR only, never both):
+ *   compaction  steps 2 and 3 compact memory when that makes an allocation fit.
+ *   swapping    every arrival enters the ready queue; step 2 loads ready
+ *               processes into free memory; step 4 makes the chosen process
+ *               resident before it runs (swapping out the processes that run
+ *               last); 5. the next process is swapped in ahead of time.
  */
 #include <errno.h>
 #include <string.h>
@@ -11,6 +25,7 @@
 #include "sched_algo.h"
 #include "logger.h"
 #include "stats.h"
+#include "mem_manager.h"
 
 #pragma weak HPF_ALGO
 #pragma weak HPF_AGING_ALGO
@@ -33,6 +48,12 @@ static int  switch_end = 0;
 static int  arrived_count = 0;
 static int  finished_count = 0;
 static int  all_sent = 0;
+/* Memory is managed only when RR runs. */
+static int  uses_memory = 0;
+static int  freed_this_second = 0;
+static int  swapping = 0;
+/* Executed seconds of the running process when its turn started. */
+static int  executed_at_turn = 0;
 
 static void kill_children(void)
 {
@@ -183,6 +204,7 @@ static int dispatch(PCB *pcb, int now)
     pcb->has_run = 1;
     pcb->state = PS_RUNNING;
     running = pcb;
+    executed_at_turn = pcb->executed;
     return 0;
 }
 
@@ -229,6 +251,8 @@ static void finish_running(int now)
     pcb_update_waiting(pcb, now);
     log_event(now, pcb, LOG_FINISHED);
     stats_add(pcb->arrival, pcb->runtime, now, pcb->waiting);
+    if (uses_memory && memmgr_release(pcb, now) == 0)
+        freed_this_second = 1;
     finished_count++;
     running = NULL;
     pcb_destroy(pcb);
@@ -248,10 +272,29 @@ static int admit(const ProcessInfo *info, int now)
         return -1;
     }
     pcb->ipc_slot = arrived_count++;
+    pcb->memsize = info->memsize;
+
+    if (uses_memory) {
+        /* No memory: the process waits; it is not forked and not ready. */
+        int r = memmgr_admit_arrival(pcb, now);
+        if (r < 0)
+            return -1;
+        if (r == 0)
+            return 0;
+        /* r == 2 (swapping): ready now, loaded before it runs. */
+    }
     pcb->state = PS_READY;
     pcb->ready_since = now;
     algo->on_arrival(pcb);
     return 0;
+}
+
+/* A waiting process got memory: it now enters the ready queue like an arrival. */
+static void admit_from_memory_queue(PCB *pcb, int now)
+{
+    pcb->state = PS_READY;
+    pcb->ready_since = now;
+    algo->on_arrival(pcb);
 }
 
 static int receive_arrivals(int now)
@@ -286,7 +329,9 @@ static int simulate_second(int now)
 {
     int left_cpu = 0;
 
-    /* 1. Running process: release, capture (may block), finish. */
+    freed_this_second = 0;
+
+    /* 1. Running process: release, capture (may block), finish (frees memory). */
     if (running) {
         pcb_add_executed(running, 1);
         if (algo->uses_resources && algo->on_cpu_second &&
@@ -299,11 +344,22 @@ static int simulate_second(int now)
         }
     }
 
-    /* 2. Arrivals of this second, in ID order. */
+    /*
+     * 2. Memory was freed: scan the wait queue once. Admitted processes enter
+     * the ready queue before this second's arrivals.
+     */
+    if (uses_memory && freed_this_second)
+        memmgr_scan_waiting(now, admit_from_memory_queue);
+
+    /* 3. Arrivals of this second, in ID order (each tries to allocate). */
     if (receive_arrivals(now) != 0)
         return -1;
 
-    /* 3a. A context switch ends: the chosen process starts. */
+    /*
+     * 4. CPU scheduling. A process re-enqueued at quantum expiry goes after
+     * the admissions above.
+     */
+    /* 4a. A context switch ends: the chosen process starts. */
     if (switching_to && now >= switch_end) {
         PCB *next = switching_to;
         switching_to = NULL;
@@ -311,35 +367,56 @@ static int simulate_second(int now)
             return -1;
     }
 
-    /* 3b. RR quantum expiry or HPF preemption. */
+    /* 4b. RR quantum expiry or HPF preemption. */
     if (running && algo->should_preempt(running, now)) {
         PCB *preempted = running;
         stop_running(now, PS_READY);
         stats_count_preemption();
         algo->on_ready(preempted);
         left_cpu = 1;
+    } else if (running && swapping &&
+               running->executed - executed_at_turn >= config.quantum) {
+        executed_at_turn = running->executed;   /* RR gave it a new turn */
     }
 
-    /* 3c. Aging (algorithm 4). */
+    /* 4c. Aging (algorithm 4). */
     if (algo->on_tick)
         algo->on_tick(now);
 
     /*
-     * 3d. CPU free: pick the next process. A switch costs time only if a
+     * 4d. CPU free: pick the next process. A switch costs time only if a
      * process left the CPU this second.
      */
     if (!running && !switching_to) {
         PCB *next = algo->pick_next(now);
         if (next) {
+            int start_at = now + (left_cpu ? context_switch_time : 0);
             if (left_cpu)
                 stats_count_context_switch();
-            if (left_cpu && context_switch_time > 0) {
+            /* Swapping: it runs only once its swap-in has completed. */
+            if (swapping) {
+                if (memmgr_make_resident(next, now, NULL, NULL) != 0)
+                    return -1;
+                if (next->load_done > start_at)
+                    start_at = next->load_done;
+            }
+            if (start_at > now) {
                 switching_to = next;
-                switch_end = now + context_switch_time;
+                switch_end = start_at;
             } else if (dispatch(next, now) != 0) {
                 return -1;
             }
         }
+    }
+
+    /*
+     * 5. Swapping: load the next process to run while this one runs. If the
+     * running process ends within its turn, its block will be free then.
+     */
+    if (swapping) {
+        int will_finish = running &&
+            running->remaining <= config.quantum - (running->executed - executed_at_turn);
+        memmgr_prefetch(now, running, switching_to, will_finish);
     }
     return 0;
 }
@@ -385,6 +462,13 @@ int main(int argc, char *argv[])
     if (status == 0 && (pcb_table_init(config.process_count) != 0 ||
                         logger_open(SCHED_LOG_FILE) != 0))
         status = 1;
+    /* memory.log is created (or truncated) only for RR. */
+    uses_memory = config.algorithm == ALGO_RR;
+    swapping = uses_memory && config.memory_mode == MODE_SWAPPING;
+    if (status == 0 && uses_memory &&
+        memmgr_open(config.memory_policy, config.process_count,
+                    config.memory_mode, algo->ready_at) != 0)
+        status = 1;
     stats_init();
 
     if (status == 0) {
@@ -410,12 +494,22 @@ int main(int argc, char *argv[])
 
         if (status == 0) {
             stats_write(SCHED_PERF_FILE);
-            printf("scheduler: %s done at time %d\n", algo->name, processed);
+            if (uses_memory)
+                printf("scheduler: %s with %s%s done at time %d\n", algo->name,
+                       mem_policy_name(config.memory_policy),
+                       config.memory_mode == MODE_COMPACTION ? " + compaction" :
+                       config.memory_mode == MODE_SWAPPING ? " + swapping" : "",
+                       processed);
+            else
+                printf("scheduler: %s done at time %d\n", algo->name, processed);
             stats_print_counters(stdout);
         }
         logger_close();
         destroyClk(false);
     }
+    /* Checks the end state: empty wait queue, one free block of 1024 bytes. */
+    if (uses_memory)
+        memmgr_close();
 
     if (status != 0)
         kill_children();

@@ -31,11 +31,12 @@ int main(void)
     ProcessList p;
     ResourceList r;
 
-    CHECK(parse_p("#id\tarrival\truntime\tpriority\n\n1\t1\t6\t5\r\n"
-                  "3\t2\t2\t4\n2\t2\t3\t3\n   \n# c\n4\t9\t1\t0\n", &p) == 0);
+    CHECK(parse_p("#id\tarrival\truntime\tpriority\tmemsize\n\n1\t1\t6\t5\t200\r\n"
+                  "3\t2\t2\t4\t1\n2\t2\t3\t3\t256\n   \n# c\n4\t9\t1\t0\t64\n", &p) == 0);
     CHECK(p.count == 4);
     CHECK(p.count == 4 && p.items[1].id == 2 && p.items[2].id == 3);
     CHECK(p.count == 4 && p.items[0].runtime == 6 && p.items[0].priority == 5);
+    CHECK(p.count == 4 && p.items[0].memsize == 200 && p.items[1].memsize == 256);
 
     CHECK(parse_r("#pid\tres\tcap\trel\n1\ty\t3\t5\n1\tx\t1\t3\n2\tz\t1\t3\n", &p, &r) == 0);
     CHECK(r.count == 3 && r.items[0].pid == 1 && r.items[0].capture == 1
@@ -56,17 +57,19 @@ int main(void)
     CHECK(parse_p("", &p) == 0 && p.count == 0);
     CHECK(parse_p("#id\tarrival\truntime\tpriority\n", &p) == 0 && p.count == 0);
 
-    CHECK(parse_p("1\t1\t6\n", &p) == -1);
-    CHECK(parse_p("1\t1\t6\t5\t9\n", &p) == -1);
-    CHECK(parse_p("1\ta\t6\t5\n", &p) == -1);
-    CHECK(parse_p("1\t1\t6\t11\n", &p) == -1);
-    CHECK(parse_p("1\t1\t6\t-1\n", &p) == -1);
-    CHECK(parse_p("1\t0\t6\t5\n", &p) == -1);
-    CHECK(parse_p("1\t1\t0\t5\n", &p) == -1);
-    CHECK(parse_p("1\t1\t6\t5\n1\t2\t3\t3\n", &p) == -1);
+    CHECK(parse_p("1\t1\t6\t5\n", &p) == -1);          /* memsize missing */
+    CHECK(parse_p("1\t1\t6\t5\t9\t9\n", &p) == -1);
+    CHECK(parse_p("1\ta\t6\t5\t9\n", &p) == -1);
+    CHECK(parse_p("1\t1\t6\t11\t9\n", &p) == -1);
+    CHECK(parse_p("1\t1\t6\t-1\t9\n", &p) == -1);
+    CHECK(parse_p("1\t0\t6\t5\t9\n", &p) == -1);
+    CHECK(parse_p("1\t1\t0\t5\t9\n", &p) == -1);
+    CHECK(parse_p("1\t1\t6\t5\t0\n", &p) == -1);       /* memsize < 1 */
+    CHECK(parse_p("1\t1\t6\t5\t257\n", &p) == -1);     /* memsize > 256 */
+    CHECK(parse_p("1\t1\t6\t5\t9\n1\t2\t3\t3\t9\n", &p) == -1);
     CHECK(parse_processes("does_not_exist.txt", &p) == -1);
 
-    CHECK(parse_p("2\t5\t1\t1\n1\t3\t1\t1\n", &p) == 0 && p.count == 2 && p.items[0].id == 1);
+    CHECK(parse_p("2\t5\t1\t1\t8\n1\t3\t1\t1\t8\n", &p) == 0 && p.count == 2 && p.items[0].id == 1);
     free_process_list(&p);
 
     remove(TMP_P);

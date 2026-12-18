@@ -99,3 +99,10 @@ int queue_remove(Queue *q, const void *item)
     }
     return 0;
 }
+
+void *queue_at(const Queue *q, int i)
+{
+    if (!q || i < 0 || i >= q->size)
+        return NULL;
+    return q->items[(q->head + i) % q->capacity];
+}

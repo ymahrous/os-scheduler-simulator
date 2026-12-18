@@ -79,6 +79,11 @@ static int rr_ready_count(void)
     return queue_size(ready_queue);
 }
 
+static PCB *rr_ready_at(int i)
+{
+    return queue_at(ready_queue, i);
+}
+
 static void rr_cleanup(void)
 {
     queue_destroy(ready_queue);
@@ -97,5 +102,6 @@ SchedAlgo RR_ALGO = {
     .should_preempt = rr_should_preempt,
     .on_tick = NULL,
     .ready_count = rr_ready_count,
+    .ready_at = rr_ready_at,
     .cleanup = rr_cleanup,
 };

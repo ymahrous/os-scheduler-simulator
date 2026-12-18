@@ -97,6 +97,13 @@ PCB *pcb_create(int id, int arrival, int runtime, int priority)
     pcb->waiting_resource = -1;
     pcb->heap_index = -1;
     pcb->ipc_slot = -1;
+    pcb->memsize = 0;
+    pcb->mem_start = -1;
+    pcb->mem_end = -1;
+    pcb->has_memory = 0;
+    pcb->has_image = 0;
+    pcb->load_done = 0;
+    pcb->queue_pos = -1;
 
     pcb_table[id] = pcb;
     pcb_live_count++;
@@ -171,6 +178,7 @@ const char *pcb_state_name(ProcState state)
     case PS_READY:       return "ready";
     case PS_RUNNING:     return "running";
     case PS_BLOCKED:     return "blocked";
+    case PS_MEM_WAIT:    return "waiting for memory";
     case PS_FINISHED:    return "finished";
     }
     return "unknown";

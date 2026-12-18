@@ -5,7 +5,7 @@ CC         = gcc
 STD        = -std=gnu11
 # Course files stay in the root; our modules are in src/ (core, ds, sched, output).
 SRC        = src
-INCLUDES   = -I. -I$(SRC)/core -I$(SRC)/ds -I$(SRC)/sched -I$(SRC)/output
+INCLUDES   = -I. -I$(SRC)/core -I$(SRC)/ds -I$(SRC)/sched -I$(SRC)/output -I$(SRC)/mem
 CFLAGS     = -Wall -Wextra $(STD) $(INCLUDES)
 
 P1_COMMON  = $(SRC)/core/ipc.c
@@ -13,6 +13,8 @@ P1_GEN     = $(SRC)/core/file_parser.c
 P2_MODULES = $(SRC)/sched/pcb.c $(SRC)/sched/sjf.c
 P3_MODULES = $(SRC)/ds/queue.c $(SRC)/ds/heap.c $(SRC)/sched/rr.c $(SRC)/output/logger.c $(SRC)/output/stats.c
 P4_MODULES = $(SRC)/sched/resources.c $(SRC)/sched/hpf.c $(SRC)/sched/hpf_aging.c
+# Memory allocator and memory manager (RR only).
+MEM_MODULES = $(SRC)/mem/memory.c $(SRC)/mem/mem_manager.c
 
 UNIT_DIR   = tests/unit
 UNIT_FLAGS = -Wall -Wextra -g $(STD) $(INCLUDES)
@@ -25,18 +27,19 @@ OUTPUT = $(SRC)/output/logger.c $(SRC)/output/stats.c
 build:
 	$(CC) $(CFLAGS) process_generator.c $(P1_GEN) $(P1_COMMON) -o process_generator.out
 	$(CC) $(STD) clk.c -o clk.out
-	$(CC) $(CFLAGS) scheduler.c $(P1_COMMON) $(P2_MODULES) $(P3_MODULES) $(P4_MODULES) -o scheduler.out -lm
+	$(CC) $(CFLAGS) scheduler.c $(P1_COMMON) $(P2_MODULES) $(P3_MODULES) $(P4_MODULES) $(MEM_MODULES) -o scheduler.out -lm
 	$(CC) $(CFLAGS) process.c $(P1_COMMON) -o process.out
 	$(CC) $(STD) test_generator.c -o test_generator.out
 
 clean:
-	rm -f *.out scheduler.log scheduler.perf
-	rm -f $(UNIT_DIR)/*.out
+	rm -f *.out scheduler.log scheduler.perf memory.log
+	rm -f $(UNIT_DIR)/*.out tests/tools/*.out tests/eval/*.out tests/eval/memory.log
 
 all: clean build
 
+# Options: make run ARGS=--compaction  or  make run ARGS=--swapping
 run: build
-	./process_generator.out
+	./process_generator.out $(ARGS)
 	./check_ipc.sh
 
 # Fails if any IPC object owned by this user is left.
@@ -52,7 +55,8 @@ unit-tests:
 	$(CC) $(UNIT_FLAGS) $(UNIT_DIR)/test_sjf.c $(SRC)/sched/sjf.c $(PCB) $(HEAP) -o $(UNIT_DIR)/test_sjf.out
 	$(CC) $(UNIT_FLAGS) $(UNIT_DIR)/test_file_parser.c $(P1_GEN) -o $(UNIT_DIR)/test_file_parser.out
 	$(CC) $(UNIT_FLAGS) $(UNIT_DIR)/test_hpf.c $(P4_MODULES) $(PCB) $(HEAP) $(OUTPUT) -o $(UNIT_DIR)/test_hpf.out -lm
-	cd $(UNIT_DIR) && ./test_queue_heap.out && ./test_logger_stats.out && ./test_rr.out && ./test_doc_examples.out && ./test_pcb.out && ./test_sjf.out && ./test_file_parser.out && ./test_hpf.out
+	$(CC) $(UNIT_FLAGS) $(UNIT_DIR)/test_memory.c $(SRC)/mem/memory.c -o $(UNIT_DIR)/test_memory.out
+	cd $(UNIT_DIR) && ./test_memory.out && ./test_queue_heap.out && ./test_logger_stats.out && ./test_rr.out && ./test_doc_examples.out && ./test_pcb.out && ./test_sjf.out && ./test_file_parser.out && ./test_hpf.out
 
 test: build
 	./run_tests.sh

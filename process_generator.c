@@ -80,12 +80,21 @@ static int ask_user(SimConfig *cfg)
         return -1;
 
     cfg->quantum = 0;
+    cfg->memory_policy = 0;
     cfg->context_switch_time = DEFAULT_CONTEXT_SWITCH;
     if (cfg->algorithm == ALGO_RR) {
         if (ask_int("Quantum (> 0): ", 1, 1000000, -1, &cfg->quantum) != 0)
             return -1;
         if (ask_int("Context switch time (>= 0, Enter for 1): ", 0, 1000000,
                     DEFAULT_CONTEXT_SWITCH, &cfg->context_switch_time) != 0)
+            return -1;
+        /* Only RR uses memory. Asked after quantum and switch time. */
+        printf("Choose a memory allocation policy:\n"
+               "  1. Worst Fit\n"
+               "  2. Next Fit\n"
+               "  3. Buddy System\n"
+               "  4. Best Fit\n");
+        if (ask_int("Memory policy [1-4]: ", 1, 4, -1, &cfg->memory_policy) != 0)
             return -1;
     }
     return 0;
@@ -183,14 +192,42 @@ void clearResources(int signum)
     _exit(130);
 }
 
+/*
+ * "--compaction" or "--swapping" selects one mechanism.
+ * Without a flag the simulation is the baseline (waiting for free memory).
+ */
+static int parse_mode(int argc, char *argv[], int *mode)
+{
+    int i;
+
+    *mode = MODE_NONE;
+    for (i = 1; i < argc; i++) {
+        int m;
+        if (strcmp(argv[i], "--compaction") == 0)
+            m = MODE_COMPACTION;
+        else if (strcmp(argv[i], "--swapping") == 0)
+            m = MODE_SWAPPING;
+        else {
+            fprintf(stderr, "usage: %s [--compaction | --swapping]\n", argv[0]);
+            return -1;
+        }
+        if (*mode != MODE_NONE && *mode != m) {
+            fprintf(stderr, "Error: compaction and swapping cannot run together.\n");
+            return -1;
+        }
+        *mode = m;
+    }
+    return 0;
+}
+
 int main(int argc, char *argv[])
 {
     SimConfig cfg;
     GenMsg msg;
-    int next = 0, last_tick = 0, i, failed = 0;
+    int next = 0, last_tick = 0, i, failed = 0, memory_mode;
 
-    (void)argc;
-    (void)argv;
+    if (parse_mode(argc, argv, &memory_mode) != 0)
+        return 1;
     signal(SIGINT, clearResources);
     signal(SIGTERM, clearResources);
 
@@ -208,6 +245,13 @@ int main(int argc, char *argv[])
         return 1;
     }
     cfg.process_count = processes.count;
+    if (memory_mode != MODE_NONE && cfg.algorithm != ALGO_RR) {
+        fprintf(stderr, "Error: --compaction and --swapping need Round Robin "
+                        "(only RR uses memory).\n");
+        free_process_list(&processes);
+        return 1;
+    }
+    cfg.memory_mode = memory_mode;
 
     if (cfg.algorithm == ALGO_HPF || cfg.algorithm == ALGO_HPF_AGING) {
         if (parse_resources(RESOURCES_FILE, &processes, &resources, 1) != 0) {
@@ -282,6 +326,7 @@ int main(int argc, char *argv[])
     if (failed)
         printf("Simulation aborted.\n");
     else
-        printf("Simulation finished. Output: %s, %s\n", SCHED_LOG_FILE, SCHED_PERF_FILE);
+        printf("Simulation finished. Output: %s, %s%s\n", SCHED_LOG_FILE, SCHED_PERF_FILE,
+               cfg.algorithm == ALGO_RR ? ", " MEMORY_LOG : "");
     return failed ? 1 : 0;
 }

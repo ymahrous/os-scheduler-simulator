@@ -120,7 +120,7 @@ int parse_processes(const char *path, ProcessList *out)
     }
 
     while (getline(&line, &cap, f) != -1) {
-        char *fields[4];
+        char *fields[5];
         ProcessInfo p;
 
         line_no++;
@@ -129,11 +129,14 @@ int parse_processes(const char *path, ProcessList *out)
             continue;
         if (n == capacity)
             break;
-        if (split_fields(line, fields, 4) != 4 ||
+        /* memsize is the fifth field. */
+        if (split_fields(line, fields, 5) != 5 ||
             parse_int(fields[0], &p.id) || parse_int(fields[1], &p.arrival) ||
-            parse_int(fields[2], &p.runtime) || parse_int(fields[3], &p.priority)) {
-            fprintf(stderr, "Error: %s line %d: expected 4 integers "
-                    "\"id<TAB>arrival<TAB>runtime<TAB>priority\"\n", path, line_no);
+            parse_int(fields[2], &p.runtime) || parse_int(fields[3], &p.priority) ||
+            parse_int(fields[4], &p.memsize)) {
+            fprintf(stderr, "Error: %s line %d: expected 5 integers "
+                    "\"id<TAB>arrival<TAB>runtime<TAB>priority<TAB>memsize\"\n",
+                    path, line_no);
             goto fail;
         }
         if (p.id < 0 || p.id > PROCESS_ID_MAX) {
@@ -154,6 +157,11 @@ int parse_processes(const char *path, ProcessList *out)
         if (p.priority < PRIORITY_MIN || p.priority > PRIORITY_MAX) {
             fprintf(stderr, "Error: %s line %d: priority %d must be %d..%d\n",
                     path, line_no, p.priority, PRIORITY_MIN, PRIORITY_MAX);
+            goto fail;
+        }
+        if (p.memsize < MEMSIZE_MIN || p.memsize > MEMSIZE_MAX) {
+            fprintf(stderr, "Error: %s line %d: memsize %d must be %d..%d\n",
+                    path, line_no, p.memsize, MEMSIZE_MIN, MEMSIZE_MAX);
             goto fail;
         }
         if (n > 0 && cmp_arrival_then_id(&items[n - 1], &p) > 0)
