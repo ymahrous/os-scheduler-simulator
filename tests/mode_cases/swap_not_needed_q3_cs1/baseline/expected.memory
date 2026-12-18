@@ -1,0 +1,10 @@
+At time 1 allocated 70 bytes for process 1 from 0 to 69
+At time 2 allocated 80 bytes for process 2 from 70 to 149
+At time 3 allocated 90 bytes for process 3 from 150 to 239
+At time 5 allocated 100 bytes for process 4 from 240 to 339
+At time 8 allocated 110 bytes for process 5 from 340 to 449
+At time 11 freed 90 bytes from process 3 from 150 to 239
+At time 14 freed 70 bytes from process 1 from 0 to 69
+At time 18 freed 100 bytes from process 4 from 240 to 339
+At time 20 freed 110 bytes from process 5 from 340 to 449
+At time 22 freed 80 bytes from process 2 from 70 to 149

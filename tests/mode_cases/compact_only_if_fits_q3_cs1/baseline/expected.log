@@ -1,0 +1,89 @@
+#At time x process y state arr w total z remain y wait k
+At time 1 process 1 started arr 1 total 2 remain 2 wait 0
+At time 3 process 1 finished arr 1 total 2 remain 0 wait 0 TA 2 WTA 1.00
+At time 4 process 2 started arr 1 total 30 remain 30 wait 3
+At time 7 process 2 stopped arr 1 total 30 remain 27 wait 3
+At time 8 process 3 started arr 1 total 2 remain 2 wait 7
+At time 10 process 3 finished arr 1 total 2 remain 0 wait 7 TA 9 WTA 4.50
+At time 11 process 4 started arr 1 total 30 remain 30 wait 10
+At time 14 process 4 stopped arr 1 total 30 remain 27 wait 10
+At time 15 process 5 started arr 1 total 30 remain 30 wait 14
+At time 18 process 5 stopped arr 1 total 30 remain 27 wait 14
+At time 19 process 8 started arr 1 total 30 remain 30 wait 18
+At time 22 process 8 stopped arr 1 total 30 remain 27 wait 18
+At time 23 process 2 resumed arr 1 total 30 remain 27 wait 19
+At time 26 process 2 stopped arr 1 total 30 remain 24 wait 19
+At time 27 process 4 resumed arr 1 total 30 remain 27 wait 23
+At time 30 process 4 stopped arr 1 total 30 remain 24 wait 23
+At time 31 process 5 resumed arr 1 total 30 remain 27 wait 27
+At time 34 process 5 stopped arr 1 total 30 remain 24 wait 27
+At time 35 process 8 resumed arr 1 total 30 remain 27 wait 31
+At time 38 process 8 stopped arr 1 total 30 remain 24 wait 31
+At time 39 process 2 resumed arr 1 total 30 remain 24 wait 32
+At time 42 process 2 stopped arr 1 total 30 remain 21 wait 32
+At time 43 process 4 resumed arr 1 total 30 remain 24 wait 36
+At time 46 process 4 stopped arr 1 total 30 remain 21 wait 36
+At time 47 process 5 resumed arr 1 total 30 remain 24 wait 40
+At time 50 process 5 stopped arr 1 total 30 remain 21 wait 40
+At time 51 process 8 resumed arr 1 total 30 remain 24 wait 44
+At time 54 process 8 stopped arr 1 total 30 remain 21 wait 44
+At time 55 process 2 resumed arr 1 total 30 remain 21 wait 45
+At time 58 process 2 stopped arr 1 total 30 remain 18 wait 45
+At time 59 process 4 resumed arr 1 total 30 remain 21 wait 49
+At time 62 process 4 stopped arr 1 total 30 remain 18 wait 49
+At time 63 process 5 resumed arr 1 total 30 remain 21 wait 53
+At time 66 process 5 stopped arr 1 total 30 remain 18 wait 53
+At time 67 process 8 resumed arr 1 total 30 remain 21 wait 57
+At time 70 process 8 stopped arr 1 total 30 remain 18 wait 57
+At time 71 process 2 resumed arr 1 total 30 remain 18 wait 58
+At time 74 process 2 stopped arr 1 total 30 remain 15 wait 58
+At time 75 process 4 resumed arr 1 total 30 remain 18 wait 62
+At time 78 process 4 stopped arr 1 total 30 remain 15 wait 62
+At time 79 process 5 resumed arr 1 total 30 remain 18 wait 66
+At time 82 process 5 stopped arr 1 total 30 remain 15 wait 66
+At time 83 process 8 resumed arr 1 total 30 remain 18 wait 70
+At time 86 process 8 stopped arr 1 total 30 remain 15 wait 70
+At time 87 process 2 resumed arr 1 total 30 remain 15 wait 71
+At time 90 process 2 stopped arr 1 total 30 remain 12 wait 71
+At time 91 process 4 resumed arr 1 total 30 remain 15 wait 75
+At time 94 process 4 stopped arr 1 total 30 remain 12 wait 75
+At time 95 process 5 resumed arr 1 total 30 remain 15 wait 79
+At time 98 process 5 stopped arr 1 total 30 remain 12 wait 79
+At time 99 process 8 resumed arr 1 total 30 remain 15 wait 83
+At time 102 process 8 stopped arr 1 total 30 remain 12 wait 83
+At time 103 process 2 resumed arr 1 total 30 remain 12 wait 84
+At time 106 process 2 stopped arr 1 total 30 remain 9 wait 84
+At time 107 process 4 resumed arr 1 total 30 remain 12 wait 88
+At time 110 process 4 stopped arr 1 total 30 remain 9 wait 88
+At time 111 process 5 resumed arr 1 total 30 remain 12 wait 92
+At time 114 process 5 stopped arr 1 total 30 remain 9 wait 92
+At time 115 process 8 resumed arr 1 total 30 remain 12 wait 96
+At time 118 process 8 stopped arr 1 total 30 remain 9 wait 96
+At time 119 process 2 resumed arr 1 total 30 remain 9 wait 97
+At time 122 process 2 stopped arr 1 total 30 remain 6 wait 97
+At time 123 process 4 resumed arr 1 total 30 remain 9 wait 101
+At time 126 process 4 stopped arr 1 total 30 remain 6 wait 101
+At time 127 process 5 resumed arr 1 total 30 remain 9 wait 105
+At time 130 process 5 stopped arr 1 total 30 remain 6 wait 105
+At time 131 process 8 resumed arr 1 total 30 remain 9 wait 109
+At time 134 process 8 stopped arr 1 total 30 remain 6 wait 109
+At time 135 process 2 resumed arr 1 total 30 remain 6 wait 110
+At time 138 process 2 stopped arr 1 total 30 remain 3 wait 110
+At time 139 process 4 resumed arr 1 total 30 remain 6 wait 114
+At time 142 process 4 stopped arr 1 total 30 remain 3 wait 114
+At time 143 process 5 resumed arr 1 total 30 remain 6 wait 118
+At time 146 process 5 stopped arr 1 total 30 remain 3 wait 118
+At time 147 process 8 resumed arr 1 total 30 remain 6 wait 122
+At time 150 process 8 stopped arr 1 total 30 remain 3 wait 122
+At time 151 process 2 resumed arr 1 total 30 remain 3 wait 123
+At time 154 process 2 finished arr 1 total 30 remain 0 wait 123 TA 153 WTA 5.10
+At time 155 process 4 resumed arr 1 total 30 remain 3 wait 127
+At time 158 process 4 finished arr 1 total 30 remain 0 wait 127 TA 157 WTA 5.23
+At time 159 process 5 resumed arr 1 total 30 remain 3 wait 131
+At time 162 process 5 finished arr 1 total 30 remain 0 wait 131 TA 161 WTA 5.37
+At time 163 process 8 resumed arr 1 total 30 remain 3 wait 135
+At time 166 process 8 finished arr 1 total 30 remain 0 wait 135 TA 165 WTA 5.50
+At time 167 process 6 started arr 6 total 3 remain 3 wait 161
+At time 170 process 6 finished arr 6 total 3 remain 0 wait 161 TA 164 WTA 54.67
+At time 171 process 7 started arr 8 total 3 remain 3 wait 163
+At time 174 process 7 finished arr 8 total 3 remain 0 wait 163 TA 166 WTA 55.33

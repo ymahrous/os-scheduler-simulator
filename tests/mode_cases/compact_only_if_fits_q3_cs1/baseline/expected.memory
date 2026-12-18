@@ -1,0 +1,16 @@
+At time 1 allocated 98 bytes for process 1 from 0 to 97
+At time 1 allocated 256 bytes for process 2 from 98 to 353
+At time 1 allocated 60 bytes for process 3 from 354 to 413
+At time 1 allocated 256 bytes for process 4 from 414 to 669
+At time 1 allocated 256 bytes for process 5 from 670 to 925
+At time 1 allocated 1 bytes for process 8 from 926 to 926
+At time 3 freed 98 bytes from process 1 from 0 to 97
+At time 10 freed 60 bytes from process 3 from 354 to 413
+At time 154 freed 256 bytes from process 2 from 98 to 353
+At time 154 allocated 256 bytes for process 6 from 0 to 255
+At time 154 allocated 120 bytes for process 7 from 256 to 375
+At time 158 freed 256 bytes from process 4 from 414 to 669
+At time 162 freed 256 bytes from process 5 from 670 to 925
+At time 166 freed 1 bytes from process 8 from 926 to 926
+At time 170 freed 256 bytes from process 6 from 0 to 255
+At time 174 freed 120 bytes from process 7 from 256 to 375
