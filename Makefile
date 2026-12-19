@@ -72,7 +72,12 @@ eval:
 	$(CC) $(UNIT_FLAGS) tests/eval/evaluate.c $(MEM_MODULES) $(QUEUE) $(PCB) $(SRC)/sched/rr.c -o tests/eval/evaluate.out
 	cd tests/eval && ./evaluate.out $(EVAL_ARGS)
 
+# Reference model checked against every RR test case (see tests/README.md).
+model-check:
+	$(CC) $(UNIT_FLAGS) tests/eval/model.c -o tests/eval/model.out
+	./tests/eval/model_check.sh
+
 test: build
 	./run_tests.sh
 
-.PHONY: build clean all run ipc-check unit-tests test frag-tool eval bench
+.PHONY: build clean all run ipc-check unit-tests test frag-tool eval bench model-check
