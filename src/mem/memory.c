@@ -395,13 +395,10 @@ static int cmp_block_start(const void *a, const void *b)
 static int for_each_free(const MemBlock *used, int n, int buddy,
                          int (*emit)(int start, int size, void *ctx), void *ctx)
 {
-    MemBlock *sorted;
+    static MemBlock sorted[M];                          /* blocks do not overlap, so at most M of them */
     int i, addr = 0;
 
-    if (n < 0 || (n > 0 && !used))
-        return -1;
-    sorted = malloc(sizeof *sorted * (size_t)(n > 0 ? n : 1));
-    if (!sorted)
+    if (n < 0 || n > M || (n > 0 && !used))
         return -1;
     for (i = 0; i < n; i++)
         sorted[i] = used[i];
@@ -409,10 +406,8 @@ static int for_each_free(const MemBlock *used, int n, int buddy,
 
     for (i = 0; i <= n; i++) {
         int gap_end = i < n ? sorted[i].start : MEM_TOTAL_SIZE;  /* the free gap ends where the next block starts */
-        if (gap_end < addr) {            /* overlap: refuse */
-            free(sorted);
+        if (gap_end < addr)                             /* overlap: refuse */
             return -1;
-        }
         while (addr < gap_end) {                        /* cut the gap into free blocks */
             int size = gap_end - addr;
             if (buddy) {
@@ -421,16 +416,13 @@ static int for_each_free(const MemBlock *used, int n, int buddy,
                     k--;
                 size = 1 << k;
             }
-            if (emit(addr, size, ctx) != 0) {
-                free(sorted);
+            if (emit(addr, size, ctx) != 0)
                 return -1;
-            }
             addr += size;                               /* move past this free block */
         }
         if (i < n)
             addr = sorted[i].end + 1;                   /* jump over the used block */
     }
-    free(sorted);
     return 0;
 }
 
