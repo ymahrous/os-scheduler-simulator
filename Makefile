@@ -62,6 +62,11 @@ unit-tests:
 frag-tool:
 	$(CC) $(UNIT_FLAGS) tests/tools/mem_frag.c $(SRC)/mem/memory.c -o tests/tools/mem_frag.out
 
+# Allocator speed on the worst layout (512 holes).
+bench:
+	$(CC) $(UNIT_FLAGS) -O2 tests/tools/mem_bench.c $(SRC)/mem/memory.c -o tests/tools/mem_bench.out
+	./tests/tools/mem_bench.out
+
 # Evaluation on generated workloads (see tests/README.md).
 eval:
 	$(CC) $(UNIT_FLAGS) tests/eval/evaluate.c $(MEM_MODULES) $(QUEUE) $(PCB) $(SRC)/sched/rr.c -o tests/eval/evaluate.out
@@ -70,4 +75,4 @@ eval:
 test: build
 	./run_tests.sh
 
-.PHONY: build clean all run ipc-check unit-tests test frag-tool eval
+.PHONY: build clean all run ipc-check unit-tests test frag-tool eval bench
