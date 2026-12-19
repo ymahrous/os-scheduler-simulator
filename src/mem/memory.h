@@ -2,9 +2,11 @@
  * Contiguous memory allocator (used with RR only).
  *
  * Memory is 1024 bytes, addresses 0..1023. Four policies:
- *   Best Fit, Worst Fit, Next Fit: one list of free holes, sorted by address.
- *   Buddy: one free list per block size (1, 2, 4, ... 1024 bytes), each
- *          sorted by address.
+ *   Best Fit, Worst Fit, Next Fit: holes are kept in arrays indexed by
+ *          address, in size buckets (bitmaps) and in a segment tree, so every
+ *          search and every free is O(log M) or a few word operations.
+ *   Buddy: one bitmap per block size (1, 2, 4, ... 1024 bytes), one bit per
+ *          aligned position, so finding a buddy is O(1).
  *
  * The module only manages addresses. Logging and the wait queue live in
  * mem_manager.c.
