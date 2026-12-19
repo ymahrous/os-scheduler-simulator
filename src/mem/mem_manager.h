@@ -21,13 +21,13 @@
 #include "pcb.h"
 #include "memory.h"
 
-#define MEMORY_LOG_FILE   "memory.log"
+#define MEMORY_LOG_FILE   "memory.log"                  /* written only when Round Robin runs */
 
 /* Called for each process that gets memory, in allocation order. */
-typedef void (*MemAdmitFn)(PCB *pcb, int now);
+typedef void (*MemAdmitFn)(PCB *pcb, int now);          /* what to do when a waiting process gets memory */
 
 /* Ready process at position i (0 = next to run), or NULL. */
-typedef PCB *(*MemReadyAtFn)(int i);
+typedef PCB *(*MemReadyAtFn)(int i);                    /* reads the ready queue without changing it */
 
 /* Creates or truncates memory.log. 0 or -1. */
 int memmgr_open(int policy, int process_count, int memory_mode, MemReadyAtFn ready_at);
@@ -51,6 +51,9 @@ int memmgr_release(PCB *pcb, int now);
 void memmgr_scan_waiting(int now, MemAdmitFn on_admit);
 
 int memmgr_waiting_count(void);
+
+/* Mode counters of this run, read by the evaluation tool (tests/eval/evaluate.c). */
+void memmgr_counters(int *compactions_done, int *moved, int *swap_outs_done, int *swapped);
 
 /*
  * Swapping: makes pcb resident before it runs, swapping out the resident
