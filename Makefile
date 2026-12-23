@@ -58,7 +58,7 @@ unit-tests:
 	$(CC) $(UNIT_FLAGS) $(UNIT_DIR)/test_memory.c $(SRC)/mem/memory.c -o $(UNIT_DIR)/test_memory.out
 	cd $(UNIT_DIR) && ./test_memory.out && ./test_queue_heap.out && ./test_logger_stats.out && ./test_rr.out && ./test_doc_examples.out && ./test_pcb.out && ./test_sjf.out && ./test_file_parser.out && ./test_hpf.out
 
-# Report helper: fragmentation replayed from memory.log (see tests/README.md).
+# Fragmentation replayed from memory.log (see tests/README.md).
 frag-tool:
 	$(CC) $(UNIT_FLAGS) tests/tools/mem_frag.c $(SRC)/mem/memory.c -o tests/tools/mem_frag.out
 
@@ -77,7 +77,10 @@ model-check:
 	$(CC) $(UNIT_FLAGS) tests/eval/model.c -o tests/eval/model.out
 	./tests/eval/model_check.sh
 
+# Fast checks that do not wait for the clock (used by CI).
+check: unit-tests model-check eval
+
 test: build
 	./run_tests.sh
 
-.PHONY: build clean all run ipc-check unit-tests test frag-tool eval bench model-check
+.PHONY: build clean all run ipc-check unit-tests test frag-tool eval bench model-check check

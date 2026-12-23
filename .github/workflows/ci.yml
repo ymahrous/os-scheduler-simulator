@@ -1,0 +1,23 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: make
+      - name: Unit tests, reference model and evaluation
+        run: make check
+      - name: End-to-end, Round Robin
+        run: ./run_tests.sh rr_mixed_q3_cs1
+      - name: End-to-end, compaction and swapping
+        run: ./run_tests.sh --modes compact_split_best_q2_cs0 swap_thrash_q1_cs0
