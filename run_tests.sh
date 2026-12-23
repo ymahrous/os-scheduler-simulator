@@ -30,13 +30,11 @@ green() { printf '\033[32m%s\033[0m\n' "$*"; }
 
 ipc_count() { ipcs -q -m -s 2>/dev/null | awk -v u="$ME" '$3 == u' | wc -l; }
 
+# Always builds, so the tests never run old programs.
 ensure_built() {
-    if [ ! -x process_generator.out ] || [ ! -x scheduler.out ] ||
-       [ ! -x process.out ] || [ ! -x clk.out ]; then
-        make build >/dev/null || { red "BUILD FAILED (a non-compiling project gets ZERO)"; exit 2; }
+    if ! make build frag-tool > "$WORK_DIR/build.txt" 2>&1; then
+        red "BUILD FAILED"; tail -n 20 "$WORK_DIR/build.txt"; exit 2
     fi
-    # memory.log replay checker (tests/tools/mem_frag.c).
-    [ -x tests/tools/mem_frag.out ] || make frag-tool >/dev/null 2>&1
 }
 
 check_sanity() {
@@ -168,7 +166,7 @@ run_simulation() {
 run_case() {
     local name=$1 bless=${2:-0} dir="$CASES_DIR/$1" ok=1
     if [ ! -f "$dir/processes.txt" ] || [ ! -f "$dir/input" ]; then
-        red "SKIP $name (needs processes.txt and input)"; return
+        red "FAIL $name (no such case: needs processes.txt and input)"; fail=$((fail + 1)); return
     fi
     echo "--- $name"
     local ipc_before ipc_after
@@ -272,7 +270,7 @@ unit)
     run_case "$2" 1
     ;;
 --random)
-    [ $# -ge 4 ] || { echo "usage: $0 --random N SEED ALGO [Q CS]"; exit 2; }
+    [ $# -ge 4 ] || { echo "usage: $0 --random N SEED ALGO [Q CS POLICY]"; exit 2; }
     ensure_built
     name="random_n$2_s$3_a$4"
     dir="$CASES_DIR/.$name"; mkdir -p "$dir"
