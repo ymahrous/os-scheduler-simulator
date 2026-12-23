@@ -17,7 +17,9 @@ jobs:
         run: make
       - name: Unit tests, reference model and evaluation
         run: make check
-      - name: End-to-end, Round Robin
-        run: ./run_tests.sh rr_mixed_q3_cs1
+      - name: The same, with memory and undefined behaviour checks
+        run: make check SANITIZE=1
+      - name: End-to-end, one case per algorithm family
+        run: ./run_tests.sh edge_sjf_runtime1_same_second rr_mixed_q3_cs1 doc_hpf_output_example
       - name: End-to-end, compaction and swapping
         run: ./run_tests.sh --modes compact_split_best_q2_cs0 swap_thrash_q1_cs0
