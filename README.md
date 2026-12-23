@@ -239,10 +239,10 @@ By a team of four.
 
 | Team members |
 |---|
-| Omar Emad Ali |
-| Ibrahim Yasser |
-| Yousef Amr Mahrous |
-| Jana Mohamed Sherif |
+| [Omar Emad](https://github.com/omar-emad-ali) |
+| [Ibrahim Yasser](https://github.com/saytra14) |
+| [Yousef Mahrous](https://github.com/ymahrous) |
+| [Jana Mohamed](https://github.com/janagabr5) |
 
 The course staff provided the assignment and the starter files, including the clock
 (`clk.c`) and `headers.h`.
