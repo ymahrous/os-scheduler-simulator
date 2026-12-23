@@ -1,4 +1,4 @@
-#include <stdio.h>      //if you don't use scanf/printf change this include
+#include <stdio.h>
 #include <sys/types.h>
 #include <sys/stat.h>
 #include <sys/file.h>
@@ -18,10 +18,8 @@ typedef short bool;
 #define SHKEY 300
 
 
-///==============================
-//don't mess with this variable//
-int * shmaddr;                 //
-//===============================
+/* Attached clock value. Set by initClk() and read through getClk(). */
+int * shmaddr;
 
 
 
@@ -31,16 +29,13 @@ int getClk()
 }
 
 
-/*
- * All process call this function at the beginning to establish communication between them and the clock module.
- * Again, remember that the clock is only emulation!
-*/
+/* Attaches the calling process to the emulated clock. Call it once at startup. */
 void initClk()
 {
     int shmid = shmget(SHKEY, 4, 0444);
     while ((int)shmid == -1)
     {
-        //Make sure that the clock exists
+        /* Wait until the clock has created its memory. */
         printf("Wait! The clock not initialized yet!\n");
         sleep(1);
         shmid = shmget(SHKEY, 4, 0444);
@@ -50,13 +45,9 @@ void initClk()
 
 
 /*
- * All process call this function at the end to release the communication
- * resources between them and the clock module.
- * Again, Remember that the clock is only emulation!
- * Input: terminateAll: a flag to indicate whether that this is the end of simulation.
- *                      It terminates the whole system and releases resources.
-*/
-
+ * Detaches the calling process from the clock. If terminateAll is true, it also
+ * ends the whole simulation by sending SIGINT to the process group.
+ */
 void destroyClk(bool terminateAll)
 {
     shmdt(shmaddr);

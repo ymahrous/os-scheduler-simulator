@@ -1,9 +1,9 @@
 /*
- * Scheduler: simulates one clock second at a time in the order of the project
- * document and writes scheduler.log and scheduler.perf.
+ * Scheduler: simulates one clock second at a time and writes scheduler.log and
+ * scheduler.perf.
  *
- * With RR, a process needs a memory block before it enters the
- * ready queue (see mem_manager.h). Order inside one second:
+ * With RR, a process needs a memory block before it enters the ready queue
+ * (see mem_manager.h). Order inside one second:
  *   1. termination and memory frees
  *   2. if memory was freed, one scan of the memory wait queue
  *   3. arrivals in ID order, each trying to allocate
@@ -49,11 +49,11 @@ static int  arrived_count = 0;
 static int  finished_count = 0;
 static int  all_sent = 0;
 /* Memory is managed only when RR runs. */
-static int  uses_memory = 0;                            /* 1 only for Round Robin */
-static int  freed_this_second = 0;                      /* set when a finishing process frees memory */
+static int  uses_memory = 0;
+static int  freed_this_second = 0;                      /* a finishing process released its block */
 static int  swapping = 0;                               /* 1 only with --swapping */
 /* Executed seconds of the running process when its turn started. */
-static int  executed_at_turn = 0;                       /* tells if the running process ends in this turn */
+static int  executed_at_turn = 0;
 
 static void kill_children(void)
 {
@@ -204,7 +204,7 @@ static int dispatch(PCB *pcb, int now)
     pcb->has_run = 1;
     pcb->state = PS_RUNNING;
     running = pcb;
-    executed_at_turn = pcb->executed;                   /* its turn starts now */
+    executed_at_turn = pcb->executed;
     return 0;
 }
 
@@ -251,8 +251,8 @@ static void finish_running(int now)
     pcb_update_waiting(pcb, now);
     log_event(now, pcb, LOG_FINISHED);
     stats_add(pcb->arrival, pcb->runtime, now, pcb->waiting);
-    if (uses_memory && memmgr_release(pcb, now) == 0)   /* free its block and log it */
-        freed_this_second = 1;                          /* so the wait queue is checked this second */
+    if (uses_memory && memmgr_release(pcb, now) == 0)
+        freed_this_second = 1;
     finished_count++;
     running = NULL;
     pcb_destroy(pcb);
@@ -272,14 +272,14 @@ static int admit(const ProcessInfo *info, int now)
         return -1;
     }
     pcb->ipc_slot = arrived_count++;
-    pcb->memsize = info->memsize;                       /* bytes this process asked for */
+    pcb->memsize = info->memsize;
 
     if (uses_memory) {
         /* No memory: the process waits; it is not forked and not ready. */
-        int r = memmgr_admit_arrival(pcb, now);         /* try to give it memory now */
+        int r = memmgr_admit_arrival(pcb, now);
         if (r < 0)
             return -1;
-        if (r == 0)                                     /* no memory: it waits and is not ready yet */
+        if (r == 0)
             return 0;
         /* r == 2 (swapping): ready now, loaded before it runs. */
     }
@@ -324,12 +324,12 @@ static int receive_arrivals(int now)
     return 0;
 }
 
-/* One clock second, in the order of the assignment. */
+/* Simulates one clock second. */
 static int simulate_second(int now)
 {
     int left_cpu = 0;
 
-    freed_this_second = 0;                              /* nothing freed yet in this second */
+    freed_this_second = 0;
 
     /* 1. Running process: release, capture (may block), finish (frees memory). */
     if (running) {
@@ -348,8 +348,8 @@ static int simulate_second(int now)
      * 2. Memory was freed: scan the wait queue once. Admitted processes enter
      * the ready queue before this second's arrivals.
      */
-    if (uses_memory && freed_this_second)               /* only a free can help someone who waits */
-        memmgr_scan_waiting(now, admit_from_memory_queue);  /* before this second's arrivals */
+    if (uses_memory && freed_this_second)
+        memmgr_scan_waiting(now, admit_from_memory_queue);
 
     /* 3. Arrivals of this second, in ID order (each tries to allocate). */
     if (receive_arrivals(now) != 0)
@@ -376,7 +376,7 @@ static int simulate_second(int now)
         left_cpu = 1;
     } else if (running && swapping &&
                running->executed - executed_at_turn >= config.quantum) {
-        executed_at_turn = running->executed;   /* RR gave it a new turn */
+        executed_at_turn = running->executed;           /* RR may have started a new turn */
     }
 
     /* 4c. Aging (algorithm 4). */
@@ -390,17 +390,17 @@ static int simulate_second(int now)
     if (!running && !switching_to) {
         PCB *next = algo->pick_next(now);
         if (next) {
-            int start_at = now + (left_cpu ? context_switch_time : 0);  /* a switch costs time only after a process left */
+            int start_at = now + (left_cpu ? context_switch_time : 0);
             if (left_cpu)
                 stats_count_context_switch();
             /* Swapping: it runs only once its swap-in has completed. */
             if (swapping) {
-                if (memmgr_make_resident(next, now, NULL, NULL) != 0)  /* load it, swapping others out if needed */
+                if (memmgr_make_resident(next, now, NULL, NULL) != 0)
                     return -1;
-                if (next->load_done > start_at)         /* still reading it from disk */
-                    start_at = next->load_done;         /* so it starts when the read is done */
+                if (next->load_done > start_at)
+                    start_at = next->load_done;
             }
-            if (start_at > now) {                       /* it cannot start in this second */
+            if (start_at > now) {
                 switching_to = next;
                 switch_end = start_at;
             } else if (dispatch(next, now) != 0) {
@@ -416,7 +416,7 @@ static int simulate_second(int now)
     if (swapping) {
         int will_finish = running &&
             running->remaining <= config.quantum - (running->executed - executed_at_turn);
-        memmgr_prefetch(now, running, switching_to, will_finish);  /* load the next process while this one runs */
+        memmgr_prefetch(now, running, switching_to, will_finish);
     }
     return 0;
 }
@@ -463,8 +463,8 @@ int main(int argc, char *argv[])
                         logger_open(SCHED_LOG_FILE) != 0))
         status = 1;
     /* memory.log is created (or truncated) only for RR. */
-    uses_memory = config.algorithm == ALGO_RR;          /* SJF and HPF never use memory */
-    swapping = uses_memory && config.memory_mode == MODE_SWAPPING;  /* never true without the flag */
+    uses_memory = config.algorithm == ALGO_RR;
+    swapping = uses_memory && config.memory_mode == MODE_SWAPPING;
     if (status == 0 && uses_memory &&
         memmgr_open(config.memory_policy, config.process_count,
                     config.memory_mode, algo->ready_at) != 0)
@@ -478,8 +478,8 @@ int main(int argc, char *argv[])
         while (finished_count < config.process_count) {
             int now = getClk();
             /*
-             * Simulate seconds one by one, so none is skipped even if we fall
-             * behind.
+             * Simulate seconds one by one, so none is skipped even if the
+             * scheduler falls behind.
              */
             if (now <= processed) {
                 ipc_short_sleep();
@@ -509,7 +509,7 @@ int main(int argc, char *argv[])
     }
     /* Checks the end state: empty wait queue, one free block of 1024 bytes. */
     if (uses_memory)
-        memmgr_close();                                 /* checks the end state and saves memory.log */
+        memmgr_close();
 
     if (status != 0)
         kill_children();

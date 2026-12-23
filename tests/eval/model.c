@@ -1,7 +1,7 @@
 /*
  * Reference model of the RR scheduler with memory, compaction and swapping.
  *
- * Written separately from the program, straight from the rules described in
+ * Written separately from the program, directly from the rules described in
  * docs/DESIGN.md, with the simplest structures (plain arrays, linear scans). It
  * shares no code with src/, so the two can be compared line by line. The
  * expected files of the mode test cases were made with it, and
@@ -28,10 +28,10 @@ typedef struct { int start, end; } Blk;                 /* a used block */
 
 typedef struct {
     int id, arr, rt, mem;                               /* from the input file */
-    int exe, ran;                                       /* seconds run, has it started */
+    int exe, ran;                                       /* executed seconds, whether it has started */
     int has_blk;                                        /* holds memory now */
     Blk blk;                                            /* its block, if it holds memory */
-    int image, load_done;                               /* swapped out once, when its swap-in ends */
+    int image, load_done;                               /* has an image on disk, end of its swap-in */
 } Proc;
 
 /* ---------- Free memory: a list of free blocks sorted by address ---------- */

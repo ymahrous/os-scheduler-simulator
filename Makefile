@@ -1,9 +1,9 @@
-# OS Scheduler build file.
+# Build file for the OS scheduler and memory manager simulator.
 
 CC         = gcc
 # gnu11: headers.h defines its own bool, which C23 compilers reject.
 STD        = -std=gnu11
-# clk.c and headers.h come with the assignment; our modules are in src/.
+# clk.c and headers.h are starter files; the project modules are in src/.
 SRC        = src
 INCLUDES   = -I. -I$(SRC)/core -I$(SRC)/ds -I$(SRC)/sched -I$(SRC)/output -I$(SRC)/mem
 CFLAGS     = -Wall -Wextra $(STD) $(INCLUDES)

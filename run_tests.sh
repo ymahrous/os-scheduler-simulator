@@ -30,7 +30,7 @@ green() { printf '\033[32m%s\033[0m\n' "$*"; }
 
 ipc_count() { ipcs -q -m -s 2>/dev/null | awk -v u="$ME" '$3 == u' | wc -l; }
 
-# Always builds, so the tests never run old programs.
+# Always rebuilds, so the tests never run outdated programs.
 ensure_built() {
     if ! make build frag-tool > "$WORK_DIR/build.txt" 2>&1; then
         red "BUILD FAILED"; tail -n 20 "$WORK_DIR/build.txt"; exit 2
@@ -148,7 +148,7 @@ run_simulation() {
         fi
         return 2
     fi
-    # SIGINT is the expected cleanup status.
+    # 130 (SIGINT) is the normal exit status after cleanup.
     if [ "$status" -ne 0 ] && [ "$status" -ne 130 ]; then
         echo "  process_generator exited with status $status (crash?). Last output:"
         tail -n 5 "$WORK_DIR/stdout.txt" | sed 's/^/    /'
@@ -224,7 +224,7 @@ keep_outputs() {
 }
 
 # Prints baseline vs mode for one case: $1 baseline outputs, $2 mode outputs, $3 processes.txt,
-# $4 the mode flag. With swapping there is no memory wait queue, so nobody waits in it.
+# $4 the mode flag. With swapping there is no memory wait queue, so the count is 0.
 print_impact() {
     local base=$1 with=$2 procs=$3 flag=${4:-}
     [ -f "$base/scheduler.log" ] && [ -f "$with/scheduler.log" ] || return

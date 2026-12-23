@@ -52,7 +52,7 @@ static void test_best_fit(void)
     CHECK_STR(holes(), "[100-149] [350-379] [680-1023]");
     CHECK(alloc(25, &s, &e) == 0 && s == 350 && e == 374);   /* smallest hole that fits: 30 */
     CHECK(alloc(40, &s, &e) == 0 && s == 100 && e == 139);   /* 50 beats 344 */
-    CHECK(alloc(345, &s, &e) == -1);                          /* nothing is that big */
+    CHECK(alloc(345, &s, &e) == -1);                          /* no hole is large enough */
     CHECK(mem_external_fragmentation() == 5 + 10 + 344 - 344);
     mem_destroy();
 
@@ -92,8 +92,10 @@ static void test_next_fit(void)
     CHECK(mem_init(MEM_NEXT_FIT) == 0);
     make_holes();               /* last allocation ended at 679: search starts at 680 */
     CHECK(alloc(20, &s, &e) == 0 && s == 680 && e == 699);
-    /* Search from 700: only [700-1023] starts at or after it; 400 does not fit,
-       wrap: [100-149] and [350-379] too small. */
+    /*
+     * Search from 700: only [700-1023] starts at or after it; 400 does not fit,
+     * wrap: [100-149] and [350-379] too small.
+     */
     CHECK(alloc(400, &s, &e) == -1);
     /* A failed attempt does not move the start (still 700). */
     CHECK(alloc(324, &s, &e) == 0 && s == 700 && e == 1023);
@@ -129,7 +131,7 @@ static void test_buddy(void)
 {
     int s, e;
     CHECK(mem_init(MEM_BUDDY) == 0);
-    /* The document's example. */
+    /* The assignment's example. */
     CHECK(alloc(200, &s, &e) == 0 && s == 0 && e == 255);
     CHECK(alloc(170, &s, &e) == 0 && s == 256 && e == 511);
     CHECK_STR(holes(), "[512-1023]");

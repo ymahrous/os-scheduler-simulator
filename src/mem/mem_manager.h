@@ -21,25 +21,25 @@
 #include "pcb.h"
 #include "memory.h"
 
-#define MEMORY_LOG_FILE   "memory.log"                  /* written only when Round Robin runs */
+#define MEMORY_LOG_FILE   "memory.log"                  /* RR only */
 
-/* Called for each process that gets memory, in allocation order. */
-typedef void (*MemAdmitFn)(PCB *pcb, int now);          /* what to do when a waiting process gets memory */
+/* Called for each waiting process that gets memory, in allocation order. */
+typedef void (*MemAdmitFn)(PCB *pcb, int now);
 
 /* Ready process at position i (0 = next to run), or NULL. */
-typedef PCB *(*MemReadyAtFn)(int i);                    /* reads the ready queue without changing it */
+typedef PCB *(*MemReadyAtFn)(int i);
 
-/* Creates or truncates memory.log. 0 or -1. */
+/* Creates or truncates memory.log. Returns 0, or -1 on error. */
 int memmgr_open(int policy, int process_count, int memory_mode, MemReadyAtFn ready_at);
 
 /*
- * New arrival: tries to allocate (compaction mode: compacts if that makes it
- * fit). 1 allocated, 0 put in the wait queue, 2 (swapping) ready without
- * memory yet, -1 error.
+ * New arrival: tries to allocate, compacting in compaction mode if that makes
+ * the request fit. Returns 1 if allocated, 0 if put in the wait queue, 2 if
+ * ready without memory yet (swapping), -1 on error.
  */
 int memmgr_admit_arrival(PCB *pcb, int now);
 
-/* Frees the process's block and logs it. 0 or -1. */
+/* Frees the process's block and logs it. Returns 0, or -1 on error. */
 int memmgr_release(PCB *pcb, int now);
 
 /*
@@ -52,13 +52,16 @@ void memmgr_scan_waiting(int now, MemAdmitFn on_admit);
 
 int memmgr_waiting_count(void);
 
-/* Mode counters of this run, read by the evaluation tool (tests/eval/evaluate.c). */
+/*
+ * Counters of this run, for the evaluation tool (tests/eval/evaluate.c):
+ * compactions, bytes they moved, swap-outs, and bytes swapped out and in.
+ */
 void memmgr_counters(int *compactions_done, int *moved, int *swap_outs_done, int *swapped);
 
 /*
  * Swapping: makes pcb resident before it runs, swapping out the resident
  * processes that run last if needed. pin_a and pin_b (may be NULL) are never
- * swapped out. Sets pcb->load_done. 0 or -1.
+ * swapped out. Sets pcb->load_done. Returns 0, or -1 on error.
  */
 int memmgr_make_resident(PCB *pcb, int now, const PCB *pin_a, const PCB *pin_b);
 

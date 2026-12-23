@@ -58,7 +58,7 @@ typedef struct SimConfig {
     int process_count;
     int resource_count;
     int memory_policy;  /* RR only: 1 Worst, 2 Next, 3 Buddy, 4 Best; 0 otherwise */
-    int memory_mode;     /* RR only: MODE_NONE, _COMPACTION, _SWAPPING */
+    int memory_mode;    /* RR only: MODE_NONE, _COMPACTION, _SWAPPING */
 } SimConfig;
 
 #endif

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Draws memory over time as an SVG, straight from one or more memory.log files.
-# x = simulated seconds, y = addresses 0..1023, one colour per process.
+# Draws memory over time as an SVG from one or more memory.log files.
+# x: simulated seconds, y: addresses 0..1023, one colour per process.
 # Usage: memory_map.sh OUT.svg TITLE memory.log [TITLE memory.log]...
 [ $# -ge 3 ] && [ $(( ($# - 1) % 2 )) -eq 0 ] || {
     echo "usage: $0 OUT.svg TITLE memory.log [TITLE memory.log]..." >&2; exit 1; }

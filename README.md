@@ -235,8 +235,7 @@ examples/             sample input files
 
 ## Team
 
-Built by a team of four for CMPS303 Operating Systems at Cairo University, Faculty of
-Engineering, Fall 2026.
+By a team of four.
 
 | Team members |
 |---|

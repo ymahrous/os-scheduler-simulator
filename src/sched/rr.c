@@ -81,7 +81,7 @@ static int rr_ready_count(void)
 
 static PCB *rr_ready_at(int i)
 {
-    return queue_at(ready_queue, i);                    /* 0 is the next process to run */
+    return queue_at(ready_queue, i);
 }
 
 static void rr_cleanup(void)

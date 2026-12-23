@@ -34,7 +34,7 @@ int main(void)
         for (i = 0; i < ROUNDS; i++) {
             MemBlock x;
             if (mem_allocate(need, &x) == 0)
-                mem_release(&x);                        /* give it straight back */
+                mem_release(&x);
         }
         seconds = (double)(clock() - t0) / CLOCKS_PER_SEC;
         printf("%-9s %4.0f ns per allocate or free (512 free blocks)\n", mem_policy_name(policy),

@@ -26,39 +26,41 @@ int main(int argc, char *argv[])
         return 1;
     }
 
-    // optional seed: ./generator 42 repeats the same test case
+    /* Optional seed: the same seed gives the same test case. */
     srand(argc > 1 ? (unsigned)atoi(argv[1]) : (unsigned)time(NULL));
 
     fprintf(pFile, "#id\tarrival\truntime\tpriority\tmemsize\n");
     fprintf(rFile, "#pid\tresourceid\tcapturetime\treleasetime\n");
 
-    int arrival = 1; // the clock starts at time 1
+    int arrival = 1; /* the clock starts at time 1 */
     for (int id = 1; id <= numProcesses; id++)
     {
         if (id > 1)
-            arrival += rand() % 11;    // sorted by arrival, ties allowed
-        int runtime = rand() % 30 + 1; // [1, 30]
-        int priority = rand() % 11;    // [0, 10], 0 is the highest
-        int memsize = rand() % 256 + 1; // [1, 256] bytes
+            arrival += rand() % 11;    /* sorted by arrival, ties allowed */
+        int runtime = rand() % 30 + 1; /* [1, 30] */
+        int priority = rand() % 11;    /* [0, 10], 0 is the highest */
+        int memsize = rand() % 256 + 1; /* [1, 256] bytes */
 
         fprintf(pFile, "%d\t%d\t%d\t%d\t%d\n", id, arrival, runtime, priority, memsize);
 
         if (numResources == 0)
             continue;
 
-        // Deadlock guard: intervals of one process are generated one after another,
-        // and each capture is >= the previous release. So a process never holds two
-        // resources at once (no hold-and-wait), and deadlock cannot occur.
+        /*
+         * Deadlock guard: intervals of one process are generated one after another,
+         * and each capture is >= the previous release. So a process never holds two
+         * resources at once (no hold-and-wait), and deadlock cannot occur.
+         */
         int wanted = rand() % (MAX_RESOURCES_PER_PROCESS + 1);
-        int cursor = 1; // earliest allowed next capture
+        int cursor = 1; /* earliest allowed next capture */
         for (int s = 0; s < wanted && cursor <= runtime - 1; s++)
         {
-            int capture = cursor + rand() % (runtime - cursor);       // [cursor, runtime-1]
-            int release = capture + 1 + rand() % (runtime - capture); // [capture+1, runtime]
+            int capture = cursor + rand() % (runtime - cursor);       /* [cursor, runtime-1] */
+            int release = capture + 1 + rand() % (runtime - capture); /* [capture+1, runtime] */
             int resource = rand() % numResources + 1;
 
             fprintf(rFile, "%d\tr%d\t%d\t%d\n", id, resource, capture, release);
-            cursor = release; // next capture may equal this release
+            cursor = release; /* next capture may equal this release */
         }
     }
 

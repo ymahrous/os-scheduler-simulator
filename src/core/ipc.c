@@ -188,7 +188,7 @@ int ipc_stop_process(pid_t pid)
     if (pid <= 0 || kill(pid, SIGSTOP) == -1)
         return -1;
     for (;;) {
-        /* Wait until the process is really stopped. */
+        /* Wait until the process has stopped. */
         pid_t r = waitpid(pid, &status, WUNTRACED);
         if (r == pid && WIFSTOPPED(status))
             return 0;

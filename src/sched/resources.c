@@ -107,7 +107,7 @@ static void update_inheritance(Resource *r, const ResourceHooks *hooks)
 }
 
 /*
- * The resource goes straight to the best waiter, which becomes Ready (it must
+ * The resource passes directly to the best waiter, which becomes Ready (it must
  * still be chosen).
  */
 static void release_resource(ProcResources *pr, PCB *pcb, int now,

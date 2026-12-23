@@ -80,7 +80,7 @@ static int ask_user(SimConfig *cfg)
         return -1;
 
     cfg->quantum = 0;
-    cfg->memory_policy = 0;                             /* 0 means no memory (SJF and HPF) */
+    cfg->memory_policy = 0;                             /* 0: memory is not used (SJF and HPF) */
     cfg->context_switch_time = DEFAULT_CONTEXT_SWITCH;
     if (cfg->algorithm == ALGO_RR) {
         if (ask_int("Quantum (> 0): ", 1, 1000000, -1, &cfg->quantum) != 0)
@@ -88,13 +88,13 @@ static int ask_user(SimConfig *cfg)
         if (ask_int("Context switch time (>= 0, Enter for 1): ", 0, 1000000,
                     DEFAULT_CONTEXT_SWITCH, &cfg->context_switch_time) != 0)
             return -1;
-        /* Only RR uses memory. Asked after quantum and switch time. */
+        /* Only RR uses memory. */
         printf("Choose a memory allocation policy:\n"
                "  1. Worst Fit\n"
                "  2. Next Fit\n"
                "  3. Buddy System\n"
                "  4. Best Fit\n");
-        if (ask_int("Memory policy [1-4]: ", 1, 4, -1, &cfg->memory_policy) != 0)  /* only Round Robin asks this */
+        if (ask_int("Memory policy [1-4]: ", 1, 4, -1, &cfg->memory_policy) != 0)
             return -1;
     }
     return 0;
@@ -193,25 +193,25 @@ void clearResources(int signum)
 }
 
 /*
- * "--compaction" or "--swapping" selects one mechanism.
- * Without a flag the simulation is the baseline (waiting for free memory).
+ * Reads the memory mode: --compaction or --swapping. Without a flag, processes
+ * wait for free memory (the baseline).
  */
 static int parse_mode(int argc, char *argv[], int *mode)
 {
     int i;
 
-    *mode = MODE_NONE;                                 /* no flag: the baseline */
+    *mode = MODE_NONE;
     for (i = 1; i < argc; i++) {
         int m;
-        if (strcmp(argv[i], "--compaction") == 0)       /* compaction was asked for */
+        if (strcmp(argv[i], "--compaction") == 0)
             m = MODE_COMPACTION;
-        else if (strcmp(argv[i], "--swapping") == 0)    /* swapping was asked for */
+        else if (strcmp(argv[i], "--swapping") == 0)
             m = MODE_SWAPPING;
         else {
             fprintf(stderr, "usage: %s [--compaction | --swapping]\n", argv[0]);
             return -1;
         }
-        if (*mode != MODE_NONE && *mode != m) {        /* both flags given */
+        if (*mode != MODE_NONE && *mode != m) {
             fprintf(stderr, "Error: compaction and swapping cannot run together.\n");
             return -1;
         }
@@ -226,7 +226,7 @@ int main(int argc, char *argv[])
     GenMsg msg;
     int next = 0, last_tick = 0, i, failed = 0, memory_mode;
 
-    if (parse_mode(argc, argv, &memory_mode) != 0)      /* read the flags before anything else */
+    if (parse_mode(argc, argv, &memory_mode) != 0)
         return 1;
     signal(SIGINT, clearResources);
     signal(SIGTERM, clearResources);
@@ -245,13 +245,13 @@ int main(int argc, char *argv[])
         return 1;
     }
     cfg.process_count = processes.count;
-    if (memory_mode != MODE_NONE && cfg.algorithm != ALGO_RR) {  /* these modes only make sense with memory */
+    if (memory_mode != MODE_NONE && cfg.algorithm != ALGO_RR) {  /* only RR uses memory */
         fprintf(stderr, "Error: --compaction and --swapping need Round Robin "
                         "(only RR uses memory).\n");
         free_process_list(&processes);
         return 1;
     }
-    cfg.memory_mode = memory_mode;                        /* sent to the scheduler with the config */
+    cfg.memory_mode = memory_mode;
 
     if (cfg.algorithm == ALGO_HPF || cfg.algorithm == ALGO_HPF_AGING) {
         if (parse_resources(RESOURCES_FILE, &processes, &resources, 1) != 0) {

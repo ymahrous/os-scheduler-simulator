@@ -97,13 +97,13 @@ PCB *pcb_create(int id, int arrival, int runtime, int priority)
     pcb->waiting_resource = -1;
     pcb->heap_index = -1;
     pcb->ipc_slot = -1;
-    pcb->memsize = 0;                                   /* set from the input when the process arrives */
-    pcb->mem_start = -1;                                /* -1 means no block yet */
+    pcb->memsize = 0;
+    pcb->mem_start = -1;                                /* -1: no block */
     pcb->mem_end = -1;
-    pcb->has_memory = 0;                                /* does not hold memory yet */
-    pcb->has_image = 0;                                 /* never swapped out yet */
-    pcb->load_done = 0;                                 /* swapping: when its load finishes */
-    pcb->queue_pos = -1;                                /* swapping: its place in the ready queue */
+    pcb->has_memory = 0;
+    pcb->has_image = 0;
+    pcb->load_done = 0;
+    pcb->queue_pos = -1;                                /* -1: not in the ready queue */
 
     pcb_table[id] = pcb;
     pcb_live_count++;

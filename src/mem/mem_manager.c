@@ -9,26 +9,26 @@
 #include "common.h"
 #include "queue.h"
 
-static FILE  *memory_log = NULL;                        /* the open memory.log file */
-static Queue *wait_queue = NULL;                        /* processes waiting for memory, oldest first */
-static int    mode = MODE_NONE;                        /* the baseline unless a flag was given */
-static MemReadyAtFn ready_at = NULL;                    /* lets us read the RR ready queue in order */
+static FILE  *memory_log = NULL;
+static Queue *wait_queue = NULL;                        /* FIFO, oldest first */
+static int    mode = MODE_NONE;
+static MemReadyAtFn ready_at = NULL;                    /* reads the RR ready queue (swapping) */
 
 /* Processes that hold memory now, in no particular order. */
-static PCB  **resident = NULL;                          /* every process that holds memory now */
-static int    resident_count = 0;                       /* how many of them there are */
-static int    resident_cap = 0;                         /* room in the array (one slot per process) */
+static PCB  **resident = NULL;
+static int    resident_count = 0;
+static int    resident_cap = 0;                         /* one slot per process */
 
 /* Mode counters, printed at the end. */
-static int compactions = 0, bytes_moved = 0;            /* printed at the end in compaction mode */
-static int swap_outs = 0, swap_ins = 0, bytes_out = 0, bytes_in = 0;  /* printed at the end in swapping mode */
+static int compactions = 0, bytes_moved = 0;
+static int swap_outs = 0, swap_ins = 0, bytes_out = 0, bytes_in = 0;
 
 /* ---------- Resident set ---------- */
 
 static void resident_add(PCB *pcb)
 {
     if (resident_count < resident_cap)
-        resident[resident_count++] = pcb;               /* add it at the end */
+        resident[resident_count++] = pcb;
 }
 
 static void resident_remove(const PCB *pcb)
@@ -37,14 +37,14 @@ static void resident_remove(const PCB *pcb)
 
     for (i = 0; i < resident_count; i++)
         if (resident[i] == pcb) {
-            resident[i] = resident[--resident_count];   /* move the last one into its place */
+            resident[i] = resident[--resident_count];   /* order is not kept */
             return;
         }
 }
 
 static int cmp_pcb_start(const void *a, const void *b)
 {
-    return (*(PCB *const *)a)->mem_start - (*(PCB *const *)b)->mem_start;  /* sort by start address */
+    return (*(PCB *const *)a)->mem_start - (*(PCB *const *)b)->mem_start;
 }
 
 /* ---------- Allocation ---------- */
@@ -53,17 +53,17 @@ static int try_allocate(PCB *pcb, int now)
 {
     MemBlock block;
 
-    if (mem_allocate(pcb->memsize, &block) != 0)        /* ask the selected policy for a block */
-        return 0;                                       /* no room right now */
-    pcb->mem_start = block.start;                       /* remember the block in the PCB */
+    if (mem_allocate(pcb->memsize, &block) != 0)
+        return 0;
+    pcb->mem_start = block.start;
     pcb->mem_end = block.end;
-    pcb->has_memory = 1;                                /* the process now holds memory */
-    resident_add(pcb);                                  /* track it with the others in memory */
+    pcb->has_memory = 1;
+    resident_add(pcb);
 
     /* Swapping: a process with an image on disk must be read back first. */
-    if (pcb->has_image) {                               /* it was swapped out before */
-        pcb->load_done = now + SWAP_IN_TIME;            /* reading it back from disk takes time */
-        swap_ins++;                                     /* count it for the summary */
+    if (pcb->has_image) {
+        pcb->load_done = now + SWAP_IN_TIME;
+        swap_ins++;
         bytes_in += pcb->memsize;
         if (memory_log)
             fprintf(memory_log, "At time %d swapped in %d bytes for process %d from %d to %d\n",
@@ -77,7 +77,7 @@ static int try_allocate(PCB *pcb, int now)
     return 1;
 }
 
-/* ---------- compaction ---------- */
+/* ---------- Compaction ---------- */
 
 /*
  * Buddy compaction, one side. Blocks are packed largest first from address 0
@@ -90,16 +90,16 @@ static int buddy_pack(const int *order, int n, int from_top, int *place)
 {
     int i = 0, pos = from_top ? MEM_TOTAL_SIZE : 0, cost = 0;
 
-    while (i < n) {                                     /* one size class at a time, largest first */
+    while (i < n) {                                     /* one size class per pass */
         int size = resident[order[i]]->mem_end - resident[order[i]]->mem_start + 1;
         int j = i, count, first_slot, s, b;
         char *taken;
 
-        while (j < n && resident[order[j]]->mem_end - resident[order[j]]->mem_start + 1 == size)  /* find all blocks of this size */
+        while (j < n && resident[order[j]]->mem_end - resident[order[j]]->mem_start + 1 == size)
             j++;
         count = j - i;
-        first_slot = from_top ? pos - count * size : pos;  /* where this size class begins */
-        taken = calloc((size_t)count, 1);               /* which slots are already used */
+        first_slot = from_top ? pos - count * size : pos;
+        taken = calloc((size_t)count, 1);               /* slots already occupied */
         if (!taken)
             return -1;
         for (b = i; b < j; b++)
@@ -107,25 +107,25 @@ static int buddy_pack(const int *order, int n, int from_top, int *place)
         /* Blocks already in a slot of their class stay. */
         for (b = i; b < j; b++) {
             int start = resident[order[b]]->mem_start;
-            s = (start - first_slot) / size;            /* which slot this block sits in, if any */
+            s = (start - first_slot) / size;
             if (start >= first_slot && (start - first_slot) % size == 0 && s < count &&
                 !taken[s]) {
-                taken[s] = 1;                           /* it already sits in a valid slot */
-                place[order[b]] = start;                /* so it does not move */
+                taken[s] = 1;
+                place[order[b]] = start;
             }
         }
         /* The others fill the free slots, in address order. */
         for (b = i, s = 0; b < j; b++) {
             if (place[order[b]] >= 0)
                 continue;
-            while (taken[s])                            /* find the next empty slot */
+            while (taken[s])
                 s++;
             taken[s] = 1;
-            place[order[b]] = first_slot + s * size;    /* move the block there */
-            cost += size;                               /* count the bytes that move */
+            place[order[b]] = first_slot + s * size;
+            cost += size;
         }
         free(taken);
-        pos = from_top ? first_slot : first_slot + count * size;  /* the next size class starts after this one */
+        pos = from_top ? first_slot : first_slot + count * size;
         i = j;
     }
     return cost;
@@ -138,8 +138,8 @@ static int buddy_pack(const int *order, int n, int from_top, int *place)
  * Contiguous policies: blocks before a split point k slide down to 0, blocks
  * from k on slide up to 1023, leaving one hole in between. Every k gives the
  * same single hole of all free bytes; the k that moves the fewest bytes is
- * chosen (O(n) with prefix sums). k = n is the classic "slide everything
- * down"; k = 0 slides everything up.
+ * chosen (O(n) with prefix sums). k = n slides every block down, k = 0 slides
+ * every block up.
  *
  * Buddy: blocks are placed largest first, from address 0 (or from 1023
  * down), so each lands on a multiple of its own size; the free memory left is
@@ -150,7 +150,7 @@ static int plan_compaction(int *new_start, int *hole_start)
 {
     int n = resident_count, i, best_cost = INT_MAX;
 
-    qsort(resident, (size_t)n, sizeof *resident, cmp_pcb_start);  /* blocks in address order */
+    qsort(resident, (size_t)n, sizeof *resident, cmp_pcb_start);
     *hole_start = 0;
 
     if (mem_policy() != MEM_BUDDY) {
@@ -163,33 +163,33 @@ static int plan_compaction(int *new_start, int *hole_start)
             free(high_cost);
             return -1;
         }
-        /* low_cost[k]: bytes moved if blocks 0..k-1 slide down. */
-        low_cost[0] = 0;                                /* cost of sliding the first k blocks down */
+        /* low_cost[k]: bytes moved if blocks 0..k-1 slide down (0 for a block already in place). */
+        low_cost[0] = 0;
         for (i = 0, pos = 0; i < n; i++) {
             int size = resident[i]->mem_end - resident[i]->mem_start + 1;
-            low_cost[i + 1] = low_cost[i] + (resident[i]->mem_start != pos ? size : 0);  /* count it only if it really moves */
+            low_cost[i + 1] = low_cost[i] + (resident[i]->mem_start != pos ? size : 0);
             pos += size;
         }
         /* high_cost[k]: bytes moved if blocks k..n-1 slide up. */
-        high_cost[n] = 0;                               /* cost of sliding the last blocks up */
+        high_cost[n] = 0;
         for (i = n - 1, pos = MEM_TOTAL_SIZE; i >= 0; i--) {
             int size = resident[i]->mem_end - resident[i]->mem_start + 1;
             pos -= size;
-            high_cost[i] = high_cost[i + 1] + (resident[i]->mem_start != pos ? size : 0);  /* count it only if it really moves */
+            high_cost[i] = high_cost[i + 1] + (resident[i]->mem_start != pos ? size : 0);
         }
-        for (k = n; k >= 0; k--)                        /* try every split point */
-            if (low_cost[k] + high_cost[k] < best_cost) {  /* keep the split that moves the least */
+        for (k = n; k >= 0; k--)
+            if (low_cost[k] + high_cost[k] < best_cost) {
                 best_cost = low_cost[k] + high_cost[k];
                 best_k = k;
             }
         for (i = 0, pos = 0; i < best_k; i++) {
-            new_start[i] = pos;                         /* blocks before the split slide down */
+            new_start[i] = pos;                         /* below the split: slide down */
             pos += resident[i]->mem_end - resident[i]->mem_start + 1;
         }
         *hole_start = pos;
         for (i = n - 1, pos = MEM_TOTAL_SIZE; i >= best_k; i--) {
             pos -= resident[i]->mem_end - resident[i]->mem_start + 1;
-            new_start[i] = pos;                         /* blocks after the split slide up */
+            new_start[i] = pos;                         /* above the split: slide up */
         }
         free(low_cost);
         free(high_cost);
@@ -209,7 +209,7 @@ static int plan_compaction(int *new_start, int *hole_start)
         }
         for (i = 0; i < n; i++)
             order[i] = i;
-        for (i = 1; i < n; i++) {          /* insertion sort, n is small */
+        for (i = 1; i < n; i++) {                       /* insertion sort, n is small */
             int x = order[i];
             int sx = resident[x]->mem_end - resident[x]->mem_start + 1;
             for (j = i - 1; j >= 0; j--) {
@@ -220,9 +220,9 @@ static int plan_compaction(int *new_start, int *hole_start)
             }
             order[j + 1] = x;
         }
-        cost_low = buddy_pack(order, n, 0, low);        /* pack from address 0 upward */
-        cost_high = buddy_pack(order, n, 1, high);      /* or pack from 1023 downward */
-        best_cost = cost_low <= cost_high ? cost_low : cost_high;  /* use the cheaper direction */
+        cost_low = buddy_pack(order, n, 0, low);        /* packed from address 0 */
+        cost_high = buddy_pack(order, n, 1, high);      /* packed from address 1023 */
+        best_cost = cost_low <= cost_high ? cost_low : cost_high;
         for (i = 0; i < n; i++)
             new_start[i] = cost_low <= cost_high ? low[i] : high[i];
         free(order);
@@ -235,7 +235,7 @@ static int plan_compaction(int *new_start, int *hole_start)
 /*
  * Compacts only if that makes a request of `size` bytes fit. Moved blocks
  * are logged; memory is rebuilt as one hole (or the largest buddy blocks).
- * 1 if compacted, 0 if it would not help, -1 on error.
+ * Returns 1 if compacted, 0 if it would not help, -1 on error.
  */
 static int compact_for(int size, int now)
 {
@@ -243,10 +243,10 @@ static int compact_for(int size, int now)
     int *new_start;
     MemBlock *planned;
 
-    if (mode != MODE_COMPACTION || n == 0)             /* compaction is off, or nothing to move */
+    if (mode != MODE_COMPACTION || n == 0)
         return 0;
     /* A contiguous request fits after compaction iff the free bytes suffice. */
-    if (mem_policy() != MEM_BUDDY && mem_free_bytes() < size)  /* not enough free bytes in total: moving cannot help */
+    if (mem_policy() != MEM_BUDDY && mem_free_bytes() < size)
         return 0;
 
     new_start = malloc(sizeof(int) * (size_t)n);
@@ -256,13 +256,13 @@ static int compact_for(int size, int now)
         free(planned);
         return -1;
     }
-    cost = plan_compaction(new_start, &hole_start);     /* plan where each block goes */
+    cost = plan_compaction(new_start, &hole_start);
     for (i = 0; i < n; i++) {
         planned[i].start = new_start[i];
         planned[i].end = new_start[i] + (resident[i]->mem_end - resident[i]->mem_start);
     }
-    largest = mem_largest_free_for(planned, n);         /* biggest free block the plan would give */
-    if (cost <= 0 || largest < mem_block_size(size)) {  /* the plan failed or would not help: do nothing */
+    largest = mem_largest_free_for(planned, n);
+    if (cost <= 0 || largest < mem_block_size(size)) {  /* planning failed, or it would not help */
         free(new_start);
         free(planned);
         return cost < 0 ? -1 : 0;
@@ -270,22 +270,22 @@ static int compact_for(int size, int now)
 
     for (i = 0; i < n; i++) {
         PCB *p = resident[i];
-        if (new_start[i] == p->mem_start)               /* this block stays where it is */
+        if (new_start[i] == p->mem_start)
             continue;
         if (memory_log)
             fprintf(memory_log, "At time %d moved %d bytes of process %d from %d to %d "
                     "to %d to %d\n", now, p->memsize, p->id, p->mem_start, p->mem_end,
                     planned[i].start, planned[i].end);
-        p->mem_start = planned[i].start;                /* the process now uses its new block */
+        p->mem_start = planned[i].start;
         p->mem_end = planned[i].end;
     }
-    if (mem_rebuild(planned, n) != 0) {                 /* recompute the free memory */
+    if (mem_rebuild(planned, n) != 0) {
         free(new_start);
         free(planned);
         return -1;
     }
     if (mem_policy() == MEM_NEXT_FIT)
-        mem_set_next_fit(hole_start);                   /* Next Fit continues at the new hole */
+        mem_set_next_fit(hole_start);                   /* the search continues at the new hole */
     compactions++;
     bytes_moved += cost;
     free(new_start);
@@ -298,7 +298,8 @@ static int compact_for(int size, int now)
  * bytes by moving only the blocks inside it into free space elsewhere
  * (largest block first, each into the smallest hole that holds it). Windows
  * start at address 0 or right after a block; the one moving the fewest bytes
- * wins (lowest address on ties). 1 if done, 0 if no window works, -1 error.
+ * wins (lowest address on ties). Returns 1 if done, 0 if no window works, -1 on
+ * error.
  */
 static int partial_compact(int size, int now)
 {
@@ -313,23 +314,23 @@ static int partial_compact(int size, int now)
         ok = 0;
     qsort(resident, (size_t)n, sizeof *resident, cmp_pcb_start);
 
-    for (i = 0; ok && i <= n; i++) {                    /* try a window after every block */
+    for (i = 0; ok && i <= n; i++) {
         int ws = i == 0 ? 0 : resident[i - 1]->mem_end + 1;  /* window start */
         int we = ws + size - 1, cost = 0, nin = 0, nholes = 0, addr, placed_all = 1;
 
-        if (we >= MEM_TOTAL_SIZE)                       /* window would run past the end of memory */
+        if (we >= MEM_TOTAL_SIZE)
             break;
         for (j = 0; j < n; j++)
-            if (!(resident[j]->mem_end < ws || resident[j]->mem_start > we)) {  /* this block is inside the window */
+            if (!(resident[j]->mem_end < ws || resident[j]->mem_start > we)) {
                 inside[nin++] = j;
-                cost += resident[j]->mem_end - resident[j]->mem_start + 1;  /* so it would have to move */
+                cost += resident[j]->mem_end - resident[j]->mem_start + 1;
             }
-        if (nin == 0 || cost >= best_cost)              /* not cheaper than the best window so far */
+        if (nin == 0 || cost >= best_cost)
             continue;
 
         /* Free space if the window were taken: gaps between the other blocks. */
         for (j = 0, addr = 0; j <= n; j++) {
-            int gs, ge;            /* next occupied range, in address order */
+            int gs, ge;                                 /* next occupied range, in address order */
             if (j < n && resident[j]->mem_end < ws) {
                 gs = resident[j]->mem_start;
                 ge = resident[j]->mem_end;
@@ -337,19 +338,19 @@ static int partial_compact(int size, int now)
                 gs = resident[j]->mem_start;
                 ge = resident[j]->mem_end;
             } else if (j < n) {
-                continue;          /* inside the window: it will move */
+                continue;                               /* inside the window: it will move */
             } else {
                 gs = ge = MEM_TOTAL_SIZE;
             }
             /* The window itself is occupied; it lies between the blocks. */
-            if (addr <= ws && ws < gs) {                /* the window sits before this block */
+            if (addr <= ws && ws < gs) {
                 if (ws > addr) {
                     hole_start[nholes] = addr;
                     hole_size[nholes++] = ws - addr;
                 }
-                addr = we + 1;                          /* the window itself is not free */
+                addr = we + 1;
             }
-            if (gs > addr) {                            /* free space before the next block */
+            if (gs > addr) {
                 hole_start[nholes] = addr;
                 hole_size[nholes++] = gs - addr;
             }
@@ -368,23 +369,23 @@ static int partial_compact(int size, int now)
             }
             inside[j + 1] = x;
         }
-        for (b = 0; b < nin && placed_all; b++) {       /* place each moving block, largest first */
+        for (b = 0; b < nin && placed_all; b++) {
             int r = inside[b], sz = resident[r]->mem_end - resident[r]->mem_start + 1, h = -1;
             for (j = 0; j < nholes; j++)
-                if (hole_size[j] >= sz && (h < 0 || hole_size[j] < hole_size[h] ||  /* the smallest hole that holds it */
+                if (hole_size[j] >= sz && (h < 0 || hole_size[j] < hole_size[h] ||  /* best fit */
                     (hole_size[j] == hole_size[h] && hole_start[j] < hole_start[h])))
                     h = j;
-            if (h < 0) {                                /* it fits nowhere: this window does not work */
+            if (h < 0) {                                /* no room: reject this window */
                 placed_all = 0;
                 break;
             }
-            place[r] = hole_start[h];                   /* the block goes to the start of that hole */
+            place[r] = hole_start[h];
             hole_start[h] += sz;
             hole_size[h] -= sz;
         }
         if (!placed_all)
             continue;
-        best_cost = cost;                               /* best window so far */
+        best_cost = cost;
         best_ws = ws;
         for (j = 0; j < n; j++)
             best_place[j] = resident[j]->mem_start;
@@ -392,7 +393,7 @@ static int partial_compact(int size, int now)
             best_place[inside[b]] = place[inside[b]];
     }
 
-    if (ok && best_cost != INT_MAX) {                   /* a window was found: move the blocks now */
+    if (ok && best_cost != INT_MAX) {
         MemBlock *planned = malloc(sizeof(MemBlock) * (size_t)(n > 0 ? n : 1));
         if (!planned) {
             ok = 0;
@@ -404,15 +405,15 @@ static int partial_compact(int size, int now)
                     fprintf(memory_log, "At time %d moved %d bytes of process %d from %d to %d "
                             "to %d to %d\n", now, p->memsize, p->id, p->mem_start, p->mem_end,
                             best_place[j], best_place[j] + len);
-                p->mem_start = best_place[j];           /* the process now uses its new block */
+                p->mem_start = best_place[j];
                 p->mem_end = best_place[j] + len;
                 planned[j].start = p->mem_start;
                 planned[j].end = p->mem_end;
             }
-            if (mem_rebuild(planned, n) != 0)           /* recompute the free memory */
+            if (mem_rebuild(planned, n) != 0)
                 ok = 0;
             if (mem_policy() == MEM_NEXT_FIT)
-                mem_set_next_fit(best_ws);              /* Next Fit continues at the new hole */
+                mem_set_next_fit(best_ws);              /* the search continues at the new hole */
             compactions++;
             bytes_moved += best_cost;
             free(planned);
@@ -431,28 +432,28 @@ static int partial_compact(int size, int now)
 /* Allocation, with one compaction if that makes it succeed. */
 static int allocate_or_compact(PCB *pcb, int now)
 {
-    if (try_allocate(pcb, now))                         /* a normal allocation worked */
+    if (try_allocate(pcb, now))
         return 1;
-    if (mode != MODE_COMPACTION || resident_count == 0)  /* no compaction in this run */
+    if (mode != MODE_COMPACTION || resident_count == 0)
         return 0;
-    /* Cheapest first: move only one window's blocks; else compact fully. */
-    if ((mem_policy() != MEM_BUDDY && mem_free_bytes() >= pcb->memsize &&  /* enough free bytes in total */
-         partial_compact(pcb->memsize, now) == 1) ||    /* cheapest: move only one window */
-        compact_for(pcb->memsize, now) == 1)            /* otherwise: compact everything */
-        return try_allocate(pcb, now);                  /* now the request fits */
+    /* Partial compaction is cheaper, so it is tried first. */
+    if ((mem_policy() != MEM_BUDDY && mem_free_bytes() >= pcb->memsize &&
+         partial_compact(pcb->memsize, now) == 1) ||
+        compact_for(pcb->memsize, now) == 1)
+        return try_allocate(pcb, now);
     return 0;
 }
 
-/* ---------- swapping ---------- */
+/* ---------- Swapping ---------- */
 
 static void swap_out(PCB *pcb, int now)
 {
     MemBlock block = {pcb->mem_start, pcb->mem_end};
 
-    mem_release(&block);                                /* its memory becomes free */
+    mem_release(&block);
     resident_remove(pcb);
     pcb->has_memory = 0;
-    pcb->has_image = 1;                                 /* its copy is now on disk */
+    pcb->has_image = 1;
     swap_outs++;
     bytes_out += pcb->memsize;
     if (memory_log)
@@ -467,9 +468,9 @@ static void mark_queue_positions(void)
     PCB *p;
 
     for (i = 0; i < resident_count; i++)
-        resident[i]->queue_pos = -1;                    /* -1 means "not in the ready queue" */
+        resident[i]->queue_pos = -1;
     for (i = 0; ready_at && (p = ready_at(i)) != NULL; i++)
-        p->queue_pos = i;                               /* 0 = runs next, larger = runs later */
+        p->queue_pos = i;
 }
 
 /*
@@ -490,30 +491,30 @@ static int choose_window(const PCB *target, int *lo, int *hi)
     int need = target->memsize;
 
     qsort(resident, (size_t)n, sizeof *resident, cmp_pcb_start);
-    mark_queue_positions();                             /* find out when each process runs next */
+    mark_queue_positions();
 
     if (mem_policy() == MEM_BUDDY) {
         int size = mem_block_size(need), w;
-        for (w = 0; w < MEM_TOTAL_SIZE; w += size) {    /* Buddy: try every aligned block of the needed size */
+        for (w = 0; w < MEM_TOTAL_SIZE; w += size) {    /* aligned blocks only */
             int first = -1, last = -2, ok = 1, minpos = INT_MAX, bytes = 0;
             for (i = 0; i < n; i++) {
                 PCB *p = resident[i];
-                if (p->mem_end < w || p->mem_start > w + size - 1)  /* this block is outside the window */
+                if (p->mem_end < w || p->mem_start > w + size - 1)
                     continue;
-                if (p->queue_pos < 0) {                 /* running or being switched to: cannot be swapped out */
+                if (p->queue_pos < 0) {                 /* not evictable */
                     ok = 0;
                     break;
                 }
                 if (first < 0)
                     first = i;
                 last = i;
-                if (p->queue_pos < minpos)              /* the victim that is needed soonest */
+                if (p->queue_pos < minpos)
                     minpos = p->queue_pos;
                 bytes += p->mem_end - p->mem_start + 1;
             }
             if (!ok)
                 continue;
-            if (!found || minpos > best_pos || (minpos == best_pos && bytes < best_bytes)) {  /* its victims are needed latest */
+            if (!found || minpos > best_pos || (minpos == best_pos && bytes < best_bytes)) {
                 found = 1;
                 best_pos = minpos;
                 best_bytes = bytes;
@@ -523,23 +524,23 @@ static int choose_window(const PCB *target, int *lo, int *hi)
         }
     } else {
         /* Each start is a gap start or a block start; extend over evictable blocks. */
-        for (i = 0; i <= n; i++) {                      /* others: a window may start after every block */
+        for (i = 0; i <= n; i++) {
             int start = i == 0 ? 0 : resident[i - 1]->mem_end + 1;
             int minpos = INT_MAX, bytes = 0, end;
             /* Window from the gap before block i (or after the last block). */
             for (j = i; ; j++) {
-                end = j < n ? resident[j]->mem_start : MEM_TOTAL_SIZE;   /* gap end */
-                if (end - start >= need)                /* the window is big enough */
+                end = j < n ? resident[j]->mem_start : MEM_TOTAL_SIZE;  /* gap end */
+                if (end - start >= need)
                     break;
-                if (j == n || resident[j]->queue_pos < 0)  /* end of memory, or a block that cannot be swapped out */
+                if (j == n || resident[j]->queue_pos < 0)  /* end of memory, or not evictable */
                     break;
                 if (resident[j]->queue_pos < minpos)
                     minpos = resident[j]->queue_pos;
-                bytes += resident[j]->mem_end - resident[j]->mem_start + 1;  /* this block would be swapped out */
+                bytes += resident[j]->mem_end - resident[j]->mem_start + 1;
             }
-            if (end - start < need)                     /* this window is too small */
+            if (end - start < need)
                 continue;
-            if (!found || minpos > best_pos || (minpos == best_pos && bytes < best_bytes)) {  /* its victims are needed latest */
+            if (!found || minpos > best_pos || (minpos == best_pos && bytes < best_bytes)) {
                 found = 1;
                 best_pos = minpos;
                 best_bytes = bytes;
@@ -559,24 +560,25 @@ static int make_room(PCB *target, int now, const PCB *pin_a, const PCB *pin_b)
     int lo, hi, i, n;
     PCB **victims;
 
-    if (try_allocate(target, now))                      /* free memory is enough: nobody is swapped out */
+    if (try_allocate(target, now))
         return 0;
     /* Pinned processes are not in the ready queue, so they are not evictable. */
     (void)pin_a;
     (void)pin_b;
-    if (choose_window(target, &lo, &hi) != 0)           /* pick which processes to swap out */
+    if (choose_window(target, &lo, &hi) != 0)
         return -1;
     n = hi - lo + 1;
     victims = malloc(sizeof(PCB *) * (size_t)(n > 0 ? n : 1));
     if (!victims)
         return -1;
+    /* swap_out changes resident, so the victims are copied first. */
     for (i = 0; i < n; i++)
-        victims[i] = resident[lo + i];                  /* copy first, the list changes while we swap */
+        victims[i] = resident[lo + i];
     for (i = 0; i < n; i++)
         if (victims[i] != pin_a && victims[i] != pin_b && victims[i] != target)
-            swap_out(victims[i], now);                  /* write it to disk and free its block */
+            swap_out(victims[i], now);
     free(victims);
-    return try_allocate(target, now) ? 0 : -1;          /* now the target fits */
+    return try_allocate(target, now) ? 0 : -1;
 }
 
 /* ---------- Public interface ---------- */
@@ -587,9 +589,9 @@ int memmgr_open(int policy, int process_count, int memory_mode, MemReadyAtFn rea
         fprintf(stderr, "memory: unknown memory policy %d\n", policy);
         return -1;
     }
-    mode = memory_mode;                                  /* none, compaction or swapping */
+    mode = memory_mode;
     ready_at = ready_fn;
-    if (mode == MODE_SWAPPING && !ready_at) {          /* swapping must see the ready queue */
+    if (mode == MODE_SWAPPING && !ready_at) {
         fprintf(stderr, "memory: swapping needs the ready-queue order\n");
         return -1;
     }
@@ -598,7 +600,7 @@ int memmgr_open(int policy, int process_count, int memory_mode, MemReadyAtFn rea
     resident_count = 0;
     compactions = bytes_moved = swap_outs = swap_ins = bytes_out = bytes_in = 0;
     wait_queue = queue_create(process_count > 0 ? process_count : 1);
-    memory_log = fopen(MEMORY_LOG_FILE, "w");           /* create memory.log, or empty an old one */
+    memory_log = fopen(MEMORY_LOG_FILE, "w");
     if (!wait_queue || !memory_log || !resident) {
         perror("memory: cannot start the memory manager");
         memmgr_close();
@@ -611,19 +613,19 @@ int memmgr_admit_arrival(PCB *pcb, int now)
 {
     if (!pcb)
         return -1;
-    if (allocate_or_compact(pcb, now))                  /* got memory: it can be ready */
+    if (allocate_or_compact(pcb, now))
         return 1;
     if (mode == MODE_SWAPPING)
-        return 2;           /* ready without memory: loaded before it runs */
-    pcb->state = PS_MEM_WAIT;                           /* no memory: it waits, it is not ready */
-    return queue_enqueue(wait_queue, pcb) == 0 ? 0 : -1;  /* join the end of the wait queue */
+        return 2;                                       /* ready, loaded before it runs */
+    pcb->state = PS_MEM_WAIT;
+    return queue_enqueue(wait_queue, pcb) == 0 ? 0 : -1;
 }
 
 int memmgr_release(PCB *pcb, int now)
 {
     MemBlock block;
 
-    if (!pcb || !pcb->has_memory)                       /* nothing to free */
+    if (!pcb || !pcb->has_memory)
         return -1;
     block.start = pcb->mem_start;
     block.end = pcb->mem_end;
@@ -631,7 +633,7 @@ int memmgr_release(PCB *pcb, int now)
         fprintf(stderr, "memory: cannot free the block of process %d\n", pcb->id);
         return -1;
     }
-    resident_remove(pcb);                               /* it no longer holds memory */
+    resident_remove(pcb);
     pcb->has_memory = 0;
     if (memory_log)
         fprintf(memory_log, "At time %d freed %d bytes from process %d from %d to %d\n",
@@ -643,22 +645,22 @@ void memmgr_scan_waiting(int now, MemAdmitFn on_admit)
 {
     int n, i;
 
-    if (mode == MODE_SWAPPING) {                       /* swapping has no wait queue */
+    if (mode == MODE_SWAPPING) {
         PCB *p;
         for (i = 0; (p = ready_at(i)) != NULL; i++)
-            if (!p->has_memory)                         /* a ready process without memory */
-                try_allocate(p, now);                   /* load it if there is free room */
+            if (!p->has_memory)
+                try_allocate(p, now);
         return;
     }
     /* Each waiting process is tried exactly once, from the head. */
-    n = queue_size(wait_queue);                         /* try each waiting process exactly once */
+    n = queue_size(wait_queue);
     for (i = 0; i < n; i++) {
-        PCB *pcb = queue_dequeue(wait_queue);           /* take it from the front */
-        if (allocate_or_compact(pcb, now)) {            /* it got memory */
+        PCB *pcb = queue_dequeue(wait_queue);
+        if (allocate_or_compact(pcb, now)) {
             if (on_admit)
-                on_admit(pcb, now);                     /* so it joins the ready queue */
+                on_admit(pcb, now);
         } else {
-            queue_enqueue(wait_queue, pcb);             /* still no room: back to the end, order kept */
+            queue_enqueue(wait_queue, pcb);             /* failures keep their relative order */
         }
     }
 }
@@ -670,19 +672,19 @@ int memmgr_waiting_count(void)
 
 void memmgr_counters(int *compactions_done, int *moved, int *swap_outs_done, int *swapped)
 {
-    *compactions_done = compactions;                    /* how many times memory was compacted */
-    *moved = bytes_moved;                               /* bytes copied by those compactions */
-    *swap_outs_done = swap_outs;                        /* how many processes were swapped out */
-    *swapped = bytes_out + bytes_in;                    /* bytes written to and read from the disk */
+    *compactions_done = compactions;
+    *moved = bytes_moved;
+    *swap_outs_done = swap_outs;
+    *swapped = bytes_out + bytes_in;
 }
 
 int memmgr_make_resident(PCB *pcb, int now, const PCB *pin_a, const PCB *pin_b)
 {
     if (!pcb)
         return -1;
-    if (pcb->has_memory)                                /* already in memory */
+    if (pcb->has_memory)
         return 0;
-    if (make_room(pcb, now, pin_a, pin_b) != 0) {       /* swap others out if needed, then load it */
+    if (make_room(pcb, now, pin_a, pin_b) != 0) {
         fprintf(stderr, "memory: no room for process %d at time %d\n", pcb->id, now);
         return -1;
     }
@@ -694,30 +696,30 @@ void memmgr_prefetch(int now, const PCB *running, const PCB *switching_to,
 {
     PCB *head;
 
-    if (mode != MODE_SWAPPING || !ready_at || !(head = ready_at(0)) || head->has_memory)  /* nothing to load ahead of time */
+    if (mode != MODE_SWAPPING || !ready_at || !(head = ready_at(0)) || head->has_memory)
         return;
-    if (try_allocate(head, now))                        /* free room was enough */
+    if (try_allocate(head, now))
         return;
     /*
      * The running process frees its block before head runs. If head loads
      * instantly (first load, no image) waiting costs nothing: no eviction.
-     * A swap-in takes time, so then it is started now to hide it.
+     * A swap-in takes time, so it starts now to overlap the running process.
      */
-    if (running_will_finish && !head->has_image)        /* room is coming soon and loading is instant: just wait */
+    if (running_will_finish && !head->has_image)
         return;
-    make_room(head, now, running, switching_to);        /* load it now so the disk read is hidden */
+    make_room(head, now, running, switching_to);
 }
 
 int memmgr_close(void)
 {
     int ok = 1;
 
-    if (wait_queue && !queue_is_empty(wait_queue)) {    /* nobody should still be waiting */
+    if (wait_queue && !queue_is_empty(wait_queue)) {
         fprintf(stderr, "memory: warning, %d process(es) still wait for memory\n",
                 queue_size(wait_queue));
         ok = 0;
     }
-    if (mem_policy() != 0 && !mem_is_all_free()) {      /* all memory should be free again */
+    if (mem_policy() != 0 && !mem_is_all_free()) {
         fprintf(stderr, "memory: warning, memory is not one free block of %d bytes\n",
                 MEM_TOTAL_SIZE);
         ok = 0;
@@ -728,7 +730,7 @@ int memmgr_close(void)
         printf("memory: %d swap-out(s) (%d bytes), %d swap-in(s) (%d bytes)\n",
                swap_outs, bytes_out, swap_ins, bytes_in);
     if (memory_log) {
-        fclose(memory_log);                             /* save memory.log */
+        fclose(memory_log);
         memory_log = NULL;
     }
     queue_destroy(wait_queue);
@@ -736,6 +738,6 @@ int memmgr_close(void)
     free(resident);
     resident = NULL;
     resident_count = resident_cap = 0;
-    mem_destroy();                                      /* reset the allocator */
+    mem_destroy();
     return ok ? 0 : -1;
 }

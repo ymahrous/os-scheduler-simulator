@@ -1,9 +1,8 @@
 /*
- * Evaluation: runs many generated workloads through the real memory
- * code (memory.c and mem_manager.c) with every memory policy, once with the
- * baseline, once with compaction and once with swapping. Same
- * processes, quantum and switch time each time, so only the memory mechanism
- * differs.
+ * Evaluation: runs many generated workloads through the real memory code
+ * (memory.c and mem_manager.c) with every memory policy, once each for the
+ * baseline, compaction and swapping. The processes, quantum and switch time are
+ * the same every time, so only the memory mode differs.
  *
  * The scheduler itself needs the clock, so this file has a small copy of its
  * Round Robin loop (scheduler.c, simulate_second) that runs without waiting.
@@ -118,7 +117,7 @@ static Result run(const Job *jobs, int n, int quantum, int cs, int policy, int m
     for (i = 0; i < n; i++) {
         procs[i] = pcb_create(jobs[i].id, jobs[i].arrival, jobs[i].runtime, 0);
         procs[i]->memsize = jobs[i].memsize;
-        procs[i]->ipc_slot = i;                         /* its place in procs[] */
+        procs[i]->ipc_slot = i;
     }
 
     while (finished < n) {
@@ -134,7 +133,7 @@ static Result run(const Job *jobs, int n, int quantum, int cs, int policy, int m
                 wta_sum += (double)(now - p->arrival) / p->runtime;
                 wait_sum += now - p->arrival - p->runtime;
                 freed = memmgr_release(p, now) == 0;
-                procs[p->ipc_slot] = NULL;              /* gone: not counted any more */
+                procs[p->ipc_slot] = NULL;
                 pcb_destroy(p);
                 running = NULL;
                 left_cpu = 1;
@@ -149,7 +148,7 @@ static Result run(const Job *jobs, int n, int quantum, int cs, int policy, int m
             PCB *p = procs[next_arrival++];
             int got = memmgr_admit_arrival(p, now);
             if (got == 0)
-                r.ever_waited++;                        /* no memory: it waits */
+                r.ever_waited++;                        /* no memory: the process waits */
             else
                 ready(p, now);
         }

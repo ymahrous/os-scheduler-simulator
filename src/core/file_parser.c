@@ -129,11 +129,10 @@ int parse_processes(const char *path, ProcessList *out)
             continue;
         if (n == capacity)
             break;
-        /* memsize is the fifth field. */
-        if (split_fields(line, fields, 5) != 5 ||       /* exactly five fields per line */
+        if (split_fields(line, fields, 5) != 5 ||
             parse_int(fields[0], &p.id) || parse_int(fields[1], &p.arrival) ||
             parse_int(fields[2], &p.runtime) || parse_int(fields[3], &p.priority) ||
-            parse_int(fields[4], &p.memsize)) {         /* the fifth field is the memory size */
+            parse_int(fields[4], &p.memsize)) {
             fprintf(stderr, "Error: %s line %d: expected 5 integers "
                     "\"id<TAB>arrival<TAB>runtime<TAB>priority<TAB>memsize\"\n",
                     path, line_no);
@@ -159,7 +158,7 @@ int parse_processes(const char *path, ProcessList *out)
                     path, line_no, p.priority, PRIORITY_MIN, PRIORITY_MAX);
             goto fail;
         }
-        if (p.memsize < MEMSIZE_MIN || p.memsize > MEMSIZE_MAX) {  /* must be 1 to 256 bytes */
+        if (p.memsize < MEMSIZE_MIN || p.memsize > MEMSIZE_MAX) {
             fprintf(stderr, "Error: %s line %d: memsize %d must be %d..%d\n",
                     path, line_no, p.memsize, MEMSIZE_MIN, MEMSIZE_MAX);
             goto fail;

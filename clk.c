@@ -1,15 +1,13 @@
 /*
- * This file is done for you.
- * Probably you will not need to change anything.
- * This file represents an emulated clock for simulation purpose only.
- * It is not a real part of operating system!
+ * Emulated clock: a counter in shared memory that goes up by one every real
+ * second. Every process of the simulation reads it.
  */
 
 #include "headers.h"
 
 int shmid;
 
-/* Clear the resources before exit */
+/* SIGINT: removes the shared memory and exits. */
 void cleanup(int signum)
 {
     shmctl(shmid, IPC_RMID, NULL);
@@ -17,13 +15,12 @@ void cleanup(int signum)
     exit(0);
 }
 
-/* This file represents the system clock for ease of calculations */
 int main(int argc, char * argv[])
 {
     printf("Clock starting\n");
     signal(SIGINT, cleanup);
     int clk = 0;
-    //Create shared memory for one integer variable 4 bytes
+    /* Shared memory for one 4-byte integer. */
     shmid = shmget(SHKEY, 4, IPC_CREAT | 0644);
     if ((long)shmid == -1)
     {
@@ -36,7 +33,7 @@ int main(int argc, char * argv[])
         perror("Error in attaching the shm in clock!");
         exit(-1);
     }
-    *shmaddr = clk; /* initialize shared memory */
+    *shmaddr = clk;
     while (1)
     {
         sleep(1);

@@ -14,38 +14,38 @@
 #ifndef MEMORY_H
 #define MEMORY_H
 
-#define MEM_TOTAL_SIZE   1024                           /* the whole memory, addresses 0 to 1023 */
-#define MEM_REQUEST_MIN  1                              /* smallest request allowed */
-#define MEM_REQUEST_MAX  256                            /* largest request allowed */
-#define MEM_MAX_ORDER    10      /* 2^10 = 1024 */
+#define MEM_TOTAL_SIZE   1024                           /* bytes, addresses 0..1023 */
+#define MEM_REQUEST_MIN  1
+#define MEM_REQUEST_MAX  256
+#define MEM_MAX_ORDER    10                             /* 2^10 = 1024 */
 
-/* Numbers are the ones typed at the generator's prompt. */
-#define MEM_WORST_FIT    1                              /* numbers match the generator prompt */
+/* Policy numbers, as entered at the generator's prompt. */
+#define MEM_WORST_FIT    1
 #define MEM_NEXT_FIT     2
 #define MEM_BUDDY        3
 #define MEM_BEST_FIT     4
-#define MEM_POLICY_MIN   MEM_WORST_FIT                  /* lowest valid policy number */
-#define MEM_POLICY_MAX   MEM_BEST_FIT                   /* highest valid policy number */
+#define MEM_POLICY_MIN   MEM_WORST_FIT
+#define MEM_POLICY_MAX   MEM_BEST_FIT
 
 /* A block, first and last byte inclusive. For Buddy: the whole rounded block. */
 typedef struct MemBlock {
-    int start;                                          /* first byte of the block */
-    int end;                                            /* last byte of the block */
+    int start;
+    int end;
 } MemBlock;
 
-/* Starts with one free block of 1024 bytes. 0 or -1 (bad policy). */
+/* Starts with one free block of 1024 bytes. Returns 0, or -1 for an unknown policy. */
 int mem_init(int policy);
 
-/* Marks all memory unmanaged and clears every structure. Safe to call twice. */
+/* Clears every structure. Safe to call twice. */
 void mem_destroy(void);
 
-/* 0 and *out on success, -1 if no hole (or buddy block) is large enough. */
+/* Returns 0 and sets *out, or -1 if no hole (or buddy block) is large enough. */
 int mem_allocate(int size, MemBlock *out);
 
-/* Returns a block given by mem_allocate. 0 or -1 (not a valid block). */
+/* Frees a block given by mem_allocate. Returns 0, or -1 if the block is not valid. */
 int mem_release(const MemBlock *block);
 
-/* Block size a request really takes (Buddy rounds up to a power of two). */
+/* Block size a request occupies (Buddy rounds up to a power of two). */
 int mem_block_size(int size);
 
 int mem_free_bytes(void);
@@ -64,9 +64,9 @@ int mem_policy(void);
 const char *mem_policy_name(int policy);
 
 /*
- * For compaction. The used blocks after relocation; free memory is
- * rebuilt as their complement (holes, or for Buddy the largest aligned
- * blocks). Blocks must not overlap. 0 or -1.
+ * For compaction: rebuilds free memory as the complement of the used blocks
+ * (holes, or for Buddy the largest aligned blocks). Blocks must not overlap.
+ * Returns 0, or -1 on error.
  */
 int mem_rebuild(const MemBlock *used, int n);
 
