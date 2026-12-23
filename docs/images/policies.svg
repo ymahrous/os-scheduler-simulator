@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 630" role="img" font-family="-apple-system,Segoe UI,Helvetica,Arial,sans-serif">
+<title>Memory over time</title>
+<rect width="900" height="630" rx="8" fill="#161b22"/>
+<text x="64" y="28" fill="#e6edf3" font-size="16" font-weight="600">Best Fit</text>
+<rect x="64" y="42" width="812" height="230" fill="#0d1117" stroke="#30363d"/>
+<text x="56" y="46.0" fill="#9da7b3" font-size="12" text-anchor="end">0</text>
+<text x="56" y="103.5" fill="#9da7b3" font-size="12" text-anchor="end">256</text>
+<text x="56" y="161.0" fill="#9da7b3" font-size="12" text-anchor="end">512</text>
+<text x="56" y="218.5" fill="#9da7b3" font-size="12" text-anchor="end">768</text>
+<text x="56" y="276.0" fill="#9da7b3" font-size="12" text-anchor="end">1024</text>
+<text x="64.0" y="289" fill="#9da7b3" font-size="12" text-anchor="middle">0</text>
+<text x="131.7" y="289" fill="#9da7b3" font-size="12" text-anchor="middle">5</text>
+<text x="199.3" y="289" fill="#9da7b3" font-size="12" text-anchor="middle">10</text>
+<text x="267.0" y="289" fill="#9da7b3" font-size="12" text-anchor="middle">15</text>
+<text x="334.7" y="289" fill="#9da7b3" font-size="12" text-anchor="middle">20</text>
+<text x="402.3" y="289" fill="#9da7b3" font-size="12" text-anchor="middle">25</text>
+<text x="470.0" y="289" fill="#9da7b3" font-size="12" text-anchor="middle">30</text>
+<text x="537.7" y="289" fill="#9da7b3" font-size="12" text-anchor="middle">35</text>
+<text x="605.3" y="289" fill="#9da7b3" font-size="12" text-anchor="middle">40</text>
+<text x="673.0" y="289" fill="#9da7b3" font-size="12" text-anchor="middle">45</text>
+<text x="740.7" y="289" fill="#9da7b3" font-size="12" text-anchor="middle">50</text>
+<text x="808.3" y="289" fill="#9da7b3" font-size="12" text-anchor="middle">55</text>
+<text x="876.0" y="289" fill="#9da7b3" font-size="12" text-anchor="middle">60</text>
+<rect x="77.5" y="42.0" width="27.1" height="31.9" fill="#4e9bd9" stroke="#0d1117"/>
+<text x="91.1" y="62.9" fill="#0d1117" font-size="13" font-weight="600" text-anchor="middle">P1</text>
+<rect x="91.1" y="73.9" width="54.1" height="48.7" fill="#e08e45" stroke="#0d1117"/>
+<text x="118.1" y="103.3" fill="#0d1117" font-size="13" font-weight="600" text-anchor="middle">P2</text>
+<rect x="104.6" y="122.6" width="81.2" height="34.6" fill="#5cb377" stroke="#0d1117"/>
+<text x="145.2" y="144.9" fill="#0d1117" font-size="13" font-weight="600" text-anchor="middle">P3</text>
+<rect x="145.2" y="98.4" width="189.5" height="13.5" fill="#e3c14b" stroke="#0d1117"/>
+<text x="239.9" y="110.1" fill="#0d1117" font-size="13" font-weight="600" text-anchor="middle">P6</text>
+<rect x="145.2" y="157.2" width="230.1" height="23.6" fill="#4fb8b8" stroke="#0d1117"/>
+<text x="260.2" y="174.0" fill="#0d1117" font-size="13" font-weight="600" text-anchor="middle">P7</text>
+<rect x="185.8" y="111.9" width="284.2" height="44.5" fill="#8fa3bf" stroke="#0d1117"/>
+<text x="327.9" y="139.1" fill="#0d1117" font-size="13" font-weight="600" text-anchor="middle">P9</text>
+<rect x="145.2" y="42.0" width="351.9" height="24.5" fill="#b07cd6" stroke="#0d1117"/>
+<text x="321.1" y="59.2" fill="#0d1117" font-size="13" font-weight="600" text-anchor="middle">P4</text>
+<rect x="145.2" y="66.5" width="392.5" height="31.9" fill="#d9626b" stroke="#0d1117"/>
+<text x="341.4" y="87.4" fill="#0d1117" font-size="13" font-weight="600" text-anchor="middle">P5</text>
+<rect x="145.2" y="180.8" width="419.5" height="54.4" fill="#c98aa6" stroke="#0d1117"/>
+<text x="355.0" y="213.0" fill="#0d1117" font-size="13" font-weight="600" text-anchor="middle">P8</text>
+<rect x="470.0" y="98.4" width="297.7" height="57.1" fill="#a3b84f" stroke="#0d1117"/>
+<text x="618.9" y="131.9" fill="#0d1117" font-size="13" font-weight="600" text-anchor="middle">P10</text>
+<rect x="537.7" y="42.0" width="270.7" height="56.4" fill="#d07ab8" stroke="#0d1117"/>
+<text x="673.0" y="75.2" fill="#0d1117" font-size="13" font-weight="600" text-anchor="middle">P11</text>
+<rect x="564.7" y="155.4" width="311.3" height="54.8" fill="#7f8ce0" stroke="#0d1117"/>
+<text x="720.4" y="187.8" fill="#0d1117" font-size="13" font-weight="600" text-anchor="middle">P12</text>
+<text x="64" y="340" fill="#e6edf3" font-size="16" font-weight="600">Buddy System (blocks rounded up to powers of two)</text>
+<rect x="64" y="354" width="812" height="230" fill="#0d1117" stroke="#30363d"/>
+<text x="56" y="358.0" fill="#9da7b3" font-size="12" text-anchor="end">0</text>
+<text x="56" y="415.5" fill="#9da7b3" font-size="12" text-anchor="end">256</text>
+<text x="56" y="473.0" fill="#9da7b3" font-size="12" text-anchor="end">512</text>
+<text x="56" y="530.5" fill="#9da7b3" font-size="12" text-anchor="end">768</text>
+<text x="56" y="588.0" fill="#9da7b3" font-size="12" text-anchor="end">1024</text>
+<text x="64.0" y="601" fill="#9da7b3" font-size="12" text-anchor="middle">0</text>
+<text x="131.7" y="601" fill="#9da7b3" font-size="12" text-anchor="middle">5</text>
+<text x="199.3" y="601" fill="#9da7b3" font-size="12" text-anchor="middle">10</text>
+<text x="267.0" y="601" fill="#9da7b3" font-size="12" text-anchor="middle">15</text>
+<text x="334.7" y="601" fill="#9da7b3" font-size="12" text-anchor="middle">20</text>
+<text x="402.3" y="601" fill="#9da7b3" font-size="12" text-anchor="middle">25</text>
+<text x="470.0" y="601" fill="#9da7b3" font-size="12" text-anchor="middle">30</text>
+<text x="537.7" y="601" fill="#9da7b3" font-size="12" text-anchor="middle">35</text>
+<text x="605.3" y="601" fill="#9da7b3" font-size="12" text-anchor="middle">40</text>
+<text x="673.0" y="601" fill="#9da7b3" font-size="12" text-anchor="middle">45</text>
+<text x="740.7" y="601" fill="#9da7b3" font-size="12" text-anchor="middle">50</text>
+<text x="808.3" y="601" fill="#9da7b3" font-size="12" text-anchor="middle">55</text>
+<text x="876.0" y="601" fill="#9da7b3" font-size="12" text-anchor="middle">60</text>
+<rect x="77.5" y="354.0" width="27.1" height="57.5" fill="#4e9bd9" stroke="#0d1117"/>
+<text x="91.1" y="387.8" fill="#0d1117" font-size="13" font-weight="600" text-anchor="middle">P1</text>
+<rect x="91.1" y="411.5" width="54.1" height="57.5" fill="#e08e45" stroke="#0d1117"/>
+<text x="118.1" y="445.2" fill="#0d1117" font-size="13" font-weight="600" text-anchor="middle">P2</text>
+<rect x="104.6" y="354.0" width="81.2" height="57.5" fill="#5cb377" stroke="#0d1117"/>
+<text x="145.2" y="387.8" fill="#0d1117" font-size="13" font-weight="600" text-anchor="middle">P3</text>
+<rect x="145.2" y="440.2" width="189.5" height="14.4" fill="#e3c14b" stroke="#0d1117"/>
+<text x="239.9" y="452.4" fill="#0d1117" font-size="13" font-weight="600" text-anchor="middle">P6</text>
+<rect x="145.2" y="526.5" width="230.1" height="28.8" fill="#4fb8b8" stroke="#0d1117"/>
+<text x="260.2" y="545.9" fill="#0d1117" font-size="13" font-weight="600" text-anchor="middle">P7</text>
+<rect x="145.2" y="411.5" width="311.3" height="28.8" fill="#b07cd6" stroke="#0d1117"/>
+<text x="300.8" y="430.9" fill="#0d1117" font-size="13" font-weight="600" text-anchor="middle">P4</text>
+<rect x="145.2" y="469.0" width="351.9" height="57.5" fill="#d9626b" stroke="#0d1117"/>
+<text x="321.1" y="502.8" fill="#0d1117" font-size="13" font-weight="600" text-anchor="middle">P5</text>
+<rect x="375.3" y="526.5" width="162.4" height="57.5" fill="#8fa3bf" stroke="#0d1117"/>
+<text x="456.5" y="560.2" fill="#0d1117" font-size="13" font-weight="600" text-anchor="middle">P9</text>
+<rect x="185.8" y="354.0" width="378.9" height="57.5" fill="#c98aa6" stroke="#0d1117"/>
+<text x="375.3" y="387.8" fill="#0d1117" font-size="13" font-weight="600" text-anchor="middle">P8</text>
+<rect x="456.5" y="411.5" width="311.3" height="57.5" fill="#a3b84f" stroke="#0d1117"/>
+<text x="612.1" y="445.2" fill="#0d1117" font-size="13" font-weight="600" text-anchor="middle">P10</text>
+<rect x="497.1" y="469.0" width="311.3" height="57.5" fill="#d07ab8" stroke="#0d1117"/>
+<text x="652.7" y="502.8" fill="#0d1117" font-size="13" font-weight="600" text-anchor="middle">P11</text>
+<rect x="537.7" y="526.5" width="338.3" height="57.5" fill="#7f8ce0" stroke="#0d1117"/>
+<text x="706.8" y="560.2" fill="#0d1117" font-size="13" font-weight="600" text-anchor="middle">P12</text>
+<text x="64" y="616" fill="#9da7b3" font-size="12">x: simulated seconds   y: memory address (bytes)   dark: free memory</text>
+</svg>
