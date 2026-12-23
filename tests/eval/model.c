@@ -1,8 +1,8 @@
 /*
  * Reference model of the RR scheduler with memory, compaction and swapping.
  *
- * Written separately from the program, straight from the rules in the
- * report, with the simplest structures (plain arrays, linear scans). It
+ * Written separately from the program, straight from the rules described in
+ * docs/DESIGN.md, with the simplest structures (plain arrays, linear scans). It
  * shares no code with src/, so the two can be compared line by line. The
  * expected files of the mode test cases were made with it, and
  * tests/eval/model_check.sh compares it with every RR test case.

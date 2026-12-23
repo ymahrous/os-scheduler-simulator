@@ -36,7 +36,7 @@ typedef struct MemBlock {
 /* Starts with one free block of 1024 bytes. 0 or -1 (bad policy). */
 int mem_init(int policy);
 
-/* Frees every list node. Safe to call twice. */
+/* Marks all memory unmanaged and clears every structure. Safe to call twice. */
 void mem_destroy(void);
 
 /* 0 and *out on success, -1 if no hole (or buddy block) is large enough. */

@@ -736,6 +736,6 @@ int memmgr_close(void)
     free(resident);
     resident = NULL;
     resident_count = resident_cap = 0;
-    mem_destroy();                                      /* free the allocator lists */
+    mem_destroy();                                      /* reset the allocator */
     return ok ? 0 : -1;
 }

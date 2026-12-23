@@ -1,5 +1,8 @@
 # Tests
 
+Memory cases come in three modes: the baseline, where processes wait for free memory,
+and compaction and swapping, which only run with a flag.
+
 ## Quick start
 
 ```
@@ -66,7 +69,7 @@ priority, memsize (1..256).
 | rr_single_q3_cs1 | RR q=3 cs=1 | yes | assumption 5: no stop line when alone |
 | doc_buddy_q10_cs1 | RR q=10 cs=1, Buddy | yes (from the assignment) | memory.log example of the document |
 | mem_wait_queue_best_q2_cs0 | RR q=2 cs=0, Best Fit | yes (hand-computed) | wait queue: a new arrival is allocated while others wait; a failing waiter keeps its place; admission before re-enqueue |
-| mem_compare_worst_q3_cs1 | RR q=3 cs=1, Worst Fit | yes (reference model) | report comparison workload |
+| mem_compare_worst_q3_cs1 | RR q=3 cs=1, Worst Fit | yes (reference model) | policy comparison workload |
 | mem_compare_next_q3_cs1 | RR q=3 cs=1, Next Fit | yes (reference model) | same workload |
 | mem_compare_buddy_q3_cs1 | RR q=3 cs=1, Buddy | yes (reference model) | same workload |
 | mem_compare_best_q3_cs1 | RR q=3 cs=1, Best Fit | yes (reference model) | same workload |
@@ -227,6 +230,15 @@ the one the policy gives). For each second with an arrival, an allocation or
 a free, it prints the state after that second's memory events:
 `time free largest external internal waiting free-blocks`.
 It is a test tool only; the simulation does not use it.
+
+## Memory map
+
+```
+tests/tools/memory_map.sh OUT.svg TITLE memory.log [TITLE memory.log]...
+```
+
+Draws memory over time as an SVG, one panel per log. The images in the main README
+come from the expected logs of `compact_split_best_q2_cs0` and `mem_compare_*`.
 
 ## Allocator speed
 

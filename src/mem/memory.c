@@ -1,6 +1,6 @@
 /*
  * Memory allocator: Best Fit, Worst Fit, Next Fit and the Buddy System.
- * See memory.h for a summary.
+ * See memory.h for a summary and docs/DESIGN.md for the reasons.
  *
  * Memory has a fixed size M = 1024, so every structure is a plain array
  * indexed by address or by size. Nothing is allocated with malloc.
