@@ -7,6 +7,7 @@ and compaction and swapping, which only run with a flag.
 
 ```
 make unit-tests          # every module alone, in memory (~1 s, Linux or macOS)
+make check SANITIZE=1    # fast checks, stopping on any memory error or undefined behaviour
 ./run_tests.sh           # every end-to-end case in tests/cases/ (needs the full program)
 ./run_tests.sh rr_mixed_q3_cs1          # one case
 ./run_tests.sh --random 20 42 3         # 20 random processes, seed 42, algorithm 3

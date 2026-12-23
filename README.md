@@ -185,6 +185,7 @@ each block up, so P2 (217 bytes) takes 256.*
 
 ```bash
 make check                  # unit tests, reference model and evaluation (a few seconds)
+make check SANITIZE=1       # the same, stopping on any memory error
 ./run_tests.sh              # 22 end-to-end cases, in real time
 ./run_tests.sh --modes      # 19 compaction and swapping cases, in real time
 ```
@@ -196,7 +197,7 @@ make check                  # unit tests, reference model and evaluation (a few 
 | Log replay | Every `memory.log` is replayed to prove each block is the one the policy should choose |
 | Reference model | A separate program that shares no code with `src/` and must produce identical logs in 45 runs |
 
-`make check` and three end-to-end cases run on every push through
+`make check` and five end-to-end cases run on every push through
 [GitHub Actions](.github/workflows/ci.yml). See [tests/README.md](tests/README.md) for
 every case and the file formats.
 
